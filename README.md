@@ -95,7 +95,8 @@ These caveats are part of the result, not footnotes.
 ├── 06_digital_twin/         reactor dynamics simulator + LSTM state estimator with calibrated UQ
 ├── tests/                   pytest: solver limits, CV+ coverage, protocol rules, regression pins
 ├── docs/img/                figures used in the READMEs
-└── environment.yml
+├── environment.yml
+└── LICENSE                  MIT
 ```
 
 Each component folder has its own README with the scripts in run order and their outputs.
@@ -184,3 +185,9 @@ If you use this code, please cite the ONCORE workshop poster:
 > K. Wadhwa, "Machine-Learned Surrogate Modelling for Digital Twin Applications and Accelerated
 > Monte Carlo Neutron Transport in Generation IV Reactors," Second Joint ICTP-IAEA ONCORE
 > Workshop, 2026.
+
+## License
+
+Released under the [MIT License](LICENSE). The ENDF/B-VIII.0 nuclear data are not
+redistributed here (except the energy grids baked into `05_hux_xs_lookup/cuda/`) and remain
+under their own terms.
