@@ -35,8 +35,16 @@ __pycache__/
 .Rhistory
 .DS_Store
 
-# Local assistant configuration (not part of the project)
-CLAUDE.md
-AGENTS.md
+# per-session change logbooks (see CLAUDE.md / AGENTS.md section 12)
+logs/
+paper/
+
+# deliverable builders and briefings (poster/deck/report generators stay local)
+deliverables/
+/STAND_IN_PRESENTER_BRIEFING.md
+
+# agent orientation notes (local)
+/AGENTS.md
+/CLAUDE.md
 .claude/
 docs/CODEX_HANDOFF.md
