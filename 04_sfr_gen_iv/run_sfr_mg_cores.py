@@ -1,6 +1,6 @@
 """Fast-reactor (SFR) core pilot: direct Monte Carlo references for the multigroup two-step pipeline.
 
-Pilot of the closed fast-core validation (separate study from Paper A). Four 2-D configurations built from
+Pilot of the closed fast-core validation (separate study from the LWR paper). Four 2-D configurations built from
 square assemblies of 15x15 MOX/HT9/sodium pins (14.3 cm) (no duct or inter-assembly gap; a simplification: real SFR
 assemblies are hexagonal and ducted), reflective in z:
 

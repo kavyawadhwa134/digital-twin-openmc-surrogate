@@ -1,4 +1,4 @@
-"""Publication figures for Paper A, drawn from the stored result files only (no recomputation).
+"""Publication figures for the LWR paper, drawn from the stored result files only (no recomputation).
 
 Reads models/assembly_learning_curves.json, models/core_campaign_validation.json,
 models/reflected_cores_validation.json and models/assembly_report.json, and writes
@@ -38,29 +38,56 @@ def load(name):
     return json.loads((MODEL_DIR / name).read_text())
 
 
+def draw_lattice(ax, root, colour_of):
+    """Draw the lattice cross section as vector patches, read from the model itself: for every lattice cell the
+    concentric cylinders of its universe, coloured by the material that OpenMC's Python geometry finds between them
+    (Universe.find, no openmc.lib). Same picture as OpenMC's raster plotter, but resolution-free."""
+    import openmc
+    lat = next(c.fill for c in root.cells.values() if isinstance(c.fill, openmc.RectLattice))
+    p = lat.pitch[0]
+    n_rows, n_cols = lat.universes.shape
+    x0, y0 = lat.lower_left[0], lat.lower_left[1]
+
+    def colour_at(x, y):
+        return colour_of(root.find((x, y, 0.0))[-1].fill)
+
+    centres = [(x0 + (i + 0.5) * p, y0 + (j + 0.5) * p) for j in range(n_rows) for i in range(n_cols)]
+    background = colour_at(centres[0][0] + 0.49 * p, centres[0][1] + 0.49 * p)
+    ax.add_patch(mpatches.Rectangle((x0, y0), n_cols * p, n_rows * p, fc=background, ec="none", lw=0))
+    for cx, cy in centres:
+        corner = colour_at(cx + 0.49 * p, cy + 0.49 * p)
+        if corner != background:  # e.g. a water hole fills its whole lattice cell
+            ax.add_patch(mpatches.Rectangle((cx - p / 2, cy - p / 2), p, p, fc=corner, ec="none", lw=0))
+        universe = root.find((cx, cy, 0.0))[-2]
+        radii = sorted({s.r for c in universe.cells.values() if c.region is not None
+                        for s in c.region.get_surfaces().values() if isinstance(s, openmc.ZCylinder)}, reverse=True)
+        for r, r_in in zip(radii, radii[1:] + [0.0]):
+            ax.add_patch(mpatches.Circle((cx, cy), r, fc=colour_at(cx + 0.5 * (r + r_in), cy), ec="none", lw=0))
+    ax.set_xlim(x0, x0 + n_cols * p); ax.set_ylim(y0, y0 + n_rows * p); ax.set_aspect("equal")
+
+
 def fig_geometry():
     import os
     from project_config import DEFAULT_CROSS_SECTIONS
-    os.environ.setdefault("OPENMC_CROSS_SECTIONS", str(DEFAULT_CROSS_SECTIONS))
     import openmc
-    openmc.config["cross_sections"] = os.environ["OPENMC_CROSS_SECTIONS"]
+    xs = os.environ.get("OPENMC_CROSS_SECTIONS", "")
+    openmc.config["cross_sections"] = xs if xs and Path(xs).exists() else str(DEFAULT_CROSS_SECTIONS)
     from run_assembly_sweep import build_assembly_model
     st = dict(fuel_temp=900.0, enrichment=3.75, mod_density=0.72, mod_temp=580.0, boron_ppm=900.0,
               fuel_radius=0.41, clad_thickness=0.057, pin_pitch=1.27, lattice_n=7, batches=10, inactive=5,
               particles=100, seed=1)
     model, _, root = build_assembly_model(**st)
-    cols = {}
-    for m in model.geometry.get_all_materials().values():
+
+    def colour_of(m):
         nm = m.name.lower()
-        cols[m] = ((199, 51, 46) if "fuel" in nm else (90, 94, 102) if "clad" in nm
-                   else (39, 110, 140) if "gt" in nm else (170, 210, 242))
-    half = st["lattice_n"] * st["pin_pitch"] / 2
+        rgb = ((199, 51, 46) if "fuel" in nm else (90, 94, 102) if "clad" in nm
+               else (39, 110, 140) if "gt" in nm else (170, 210, 242))
+        return tuple(v / 255 for v in rgb)
 
     fig = plt.figure(figsize=(W, 2.75))
     gs = fig.add_gridspec(1, 3, width_ratios=[1.0, 1.0, 1.0], wspace=0.35)
     a = fig.add_subplot(gs[0])
-    root.plot(origin=(0, 0, 0), width=(2 * half, 2 * half), pixels=(700, 700), basis="xy",
-              color_by="material", colors=cols, axes=a)
+    draw_lattice(a, root, colour_of)
     a.set_xlabel("x (cm)"); a.set_ylabel("y (cm)")
     a.set_title("(a) 7$\\times$7 lattice, reflective")
     a.legend(handles=[mpatches.Patch(color=np.array(c) / 255, label=l) for c, l in

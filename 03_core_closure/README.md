@@ -19,8 +19,11 @@ error can be split exactly into what the method already gets wrong and what the 
 | **Added by the ML surrogate** | **23 pcm** (max 78, mean −2) |
 | Monte Carlo 1σ on core k | 49 pcm |
 
-The ML-added rms (30 pcm) equals the propagated noise of the reference constants (29 pcm), so the
-surrogate's own contribution is unresolved below ~25–30 pcm. Max assembly power error is 1.27 %
+The ML-added rms (30 pcm) equals the propagated noise of these reference constants (29 pcm), so this
+comparison cannot resolve the surrogate's own contribution. Rerunning all 93 reference lattices at ten
+times the histories does: against them the ML-added term is 17.5 pcm mean-abs (rms 20.4, max 42), the
+environment term 22 pcm, and the surrogate's own contribution about 18 pcm rms (95 % CI 13–22) after
+the remaining reference noise is removed. Max assembly power error is 1.27 %
 mean (worst 3.7 %), of which the surrogate's share is ≤ 0.12 %. The propagated 90 % k interval
 (half-width 103 pcm) covers 35/35 cores (conservative; empirical, not a conformal guarantee).
 
@@ -40,6 +43,14 @@ diffusion) vs 214 s direct core MC (~53,000×). That is against Monte Carlo, not
 deterministic lattice code. The 500-case training set (5.1 h) is repaid after ~85 core
 evaluations. The poster's earlier 7,760× (27 ms) used the older, non-vectorised solver.
 
+## Verification
+
+- **Diffusion solver, IAEA 2-D PWR benchmark:** matches the published VENTURE eigenvalues within 0.6 pcm on all five
+  uniform meshes; extrapolated k = 1.029588 against 1.02959.
+- **OpenMC set-up, CASL VERA Problem 1:** with ENDF/B-VIII.0, −16 ± 15 pcm on average against published KENO results
+  for the three cases on the library's temperature grid (`02_assembly/benchmark_vera_pincell.py`).
+- **Mesh:** the 10×10 cells per assembly used here underestimate k by 2.3 pcm on average (6.9 at most) over the 35 cores.
+
 ## Scripts
 
 | Script | Purpose |
@@ -48,7 +59,12 @@ evaluations. The poster's earlier 7,760× (27 ms) used the older, non-vectorised
 | `solve_core_pipeline.py` | Surrogate → diffusion → power map and the single-case decomposition. |
 | `run_core_campaign.py` | 35-configuration campaign: core MC, reference lattice constants, in-core mesh constants (`--shard i/N`, resumable). |
 | `analyze_core_campaign.py` | Exact split of k_ML − k_MC, both balance conventions, UQ propagation. |
+| `run_campaign_refs_highstat.py`, `analyze_campaign_highstat.py` | Reference lattices rerun at 10× the histories, and the decomposition against them. |
+| `noise_model_sensitivity.py` | How far the ~18 pcm surrogate term depends on the noise model. |
 | `run_reflected_cores.py`, `analyze_reflected_cores.py` | Reflected-core stress test and its decomposition. |
+| `benchmark_iaea2d.py` | IAEA 2-D PWR benchmark (ANL-7416 Suppl. 2, 11-A2) of the diffusion solver. |
+| `check_campaign_mesh.py` | Mesh refinement (2 to 40 cells per assembly) of every term over the 35 cores. |
+| `make_viii1_figure.py` | ENDF/B-VIII.1 against VIII.0, core by core (Appendix C figure). |
 | `benchmark_pipeline_timing.py` | Idle-machine timings and break-even accounting. **Run only on an idle machine.** |
 | `make_paper_figures.py` | Publication figures from stored JSON results only. |
 

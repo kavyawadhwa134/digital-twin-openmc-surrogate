@@ -34,6 +34,9 @@ inputs → 14 two-group constants + k∞ for a heterogeneous 7×7 UO₂ lattice 
 | `analyze_validation_sets.py` | OOD errors and the branch-table baseline. |
 | `report_assembly_surrogate.py` | Per-target report against measured label noise. |
 | `surrogate_variants.py` | k∞ routes compared (direct vs from constants). |
+| `compare_kinf_routes.py` | The same routes compared case by case (paired bootstrap), in and out of the training box. |
+| `rerun_assembly_states.py` | Reruns the stored 500 states with another library or OpenMC version (ENDF/B-VIII.1 replication). |
+| `benchmark_vera_pincell.py` | CASL VERA Problem 1 pin cell with this project's OpenMC set-up. |
 | `diagnose_gc_consistency.py` | Neutron-balance check that exposed the in-group (n,xn) term (~−190 pcm). |
 | `diagnose_assembly_overfit.py` | Train/test gap and noise-floor diagnostic. |
 | `plot_assembly_geometry.py` | Geometry figure. |
