@@ -64,6 +64,8 @@ evaluations. The poster's earlier 7,760× (27 ms) used the older, non-vectorised
 | `run_reflected_cores.py`, `analyze_reflected_cores.py` | Reflected-core stress test and its decomposition. |
 | `benchmark_iaea2d.py` | IAEA 2-D PWR benchmark (ANL-7416 Suppl. 2, 11-A2) of the diffusion solver. |
 | `check_campaign_mesh.py` | Mesh refinement (2 to 40 cells per assembly) of every term over the 35 cores. |
+| `check_reflected_terms.py` | Reflected cores: mesh refinement, and the fast-D multiplier that removes the spatial term. |
+| `check_design_comparisons.py` | Errors of k differences between pairs of cores and the fuel worth in pcm per wt%, LWR and SFR (Practical use sections). |
 | `make_viii1_figure.py` | ENDF/B-VIII.1 against VIII.0, core by core (Appendix C figure). |
 | `benchmark_pipeline_timing.py` | Idle-machine timings and break-even accounting. **Run only on an idle machine.** |
 | `make_paper_figures.py` | Publication figures from stored JSON results only. |

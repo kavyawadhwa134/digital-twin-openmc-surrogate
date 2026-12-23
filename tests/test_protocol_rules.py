@@ -19,9 +19,14 @@ def _scripts_building_openmc_settings():
             yield p, src
 
 
+def _multigroup_only(src):
+    """Every Settings object in the script is multi-group (no temperature-dependent nuclide data to interpolate)."""
+    return src.count('"multi-group"') >= src.count("openmc.Settings()")
+
+
 def test_every_openmc_model_enables_temperature_interpolation():
     missing = [p.name for p, s in _scripts_building_openmc_settings()
-               if '"method": "interpolation"' not in s and "'method': 'interpolation'" not in s]
+               if not _multigroup_only(s) and '"method": "interpolation"' not in s and "'method': 'interpolation'" not in s]
     assert not missing, f"missing settings.temperature interpolation: {missing}"
 
 

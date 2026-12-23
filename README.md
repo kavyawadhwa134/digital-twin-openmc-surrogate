@@ -61,7 +61,8 @@ These caveats are part of the result, not footnotes.
   came from dropping the in-group (n,xn) excess from nu-scatter constants. With an (n,xn)-
   consistent removal the classical error is +3 pcm mean / 46 pcm mean-abs (MC 1σ = 49 pcm).
 - **Accuracies sit at the label-noise floor.** The models may be better; the training data
-  cannot show it. The surrogate's own k contribution is not resolved below ~25–30 pcm. OpenMC's
+  cannot show it. Against references at ten times the histories, the surrogate's own k
+  contribution is about 18 pcm r.m.s. OpenMC's
   reported σ is optimistic by ~1.28× (repeat-seed study), and both figures are reported.
 - **A 4-D branch table is as accurate as the surrogate.** The surrogate's case is
   dimensionality (8 inputs from 375 runs vs 3⁸ = 6,561 table nodes), not accuracy.
@@ -114,7 +115,7 @@ export OPENMC_CROSS_SECTIONS=/path/to/endfb-viii.0-hdf5/cross_sections.xml   # E
 python -m pytest tests                                                      # ~3 s, no OpenMC runs
 ```
 
-Requires OpenMC 0.15.1 with the ENDF/B-VIII.0 HDF5 library, plus NumPy, SciPy, scikit-learn,
+Requires OpenMC (0.15.1 and 0.15.3 were used, see Methods) with the ENDF/B-VIII.0 HDF5 library, plus NumPy, SciPy, scikit-learn,
 PyTorch and matplotlib. CuPy is optional (GPU HUX only). Run every script from the repository
 root; each one adds `common/` to the path and imports `repo_paths`, which makes all component
 folders importable.
@@ -128,7 +129,8 @@ python 01_lwr_pincell/train_pincell_surrogate.py
 python 01_lwr_pincell/evaluate_pincell_surrogate.py
 
 # 2. assembly (~5 h serial for 500 lattices)
-python 02_assembly/run_assembly_sweep.py --n-cases 500 --output data/processed/assembly_groupconst_500.csv
+python 02_assembly/run_assembly_sweep.py --n-cases 500 --particles 16000 --seed 7000 \
+    --output data/processed/assembly_groupconst_500.csv
 python 02_assembly/train_assembly_surrogate.py
 python 02_assembly/surrogate_uq.py
 
@@ -158,7 +160,8 @@ threads. Timings used for speedup claims come only from
 
 ## Methods in brief
 
-- **Data:** OpenMC 0.15.1, ENDF/B-VIII.0, Latin-hypercube sampling over 8 state parameters
+- **Data:** ENDF/B-VIII.0 with OpenMC 0.15.3 for the 500-lattice data set and the high-statistics
+  reference reruns, and 0.15.1 for the other sets (the versions agree to 7 ± 6 pcm in k∞); Latin-hypercube sampling over 8 state parameters
   (enrichment, boron, fuel/moderator temperature, moderator density, pellet radius, clad, pitch),
   temperature interpolation enabled, fixed seeds.
 - **Surrogates:** scikit-learn; per-target winner chosen by k-fold CV on the training pool from a

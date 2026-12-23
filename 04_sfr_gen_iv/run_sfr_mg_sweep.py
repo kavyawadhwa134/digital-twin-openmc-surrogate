@@ -189,7 +189,10 @@ def main():
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--n-cases", type=int, default=200)
     ap.add_argument("--seed", type=int, default=2027)
+    ap.add_argument("--tag", default="", help="data-set tag, e.g. _v3: files {mode}{tag}.shard*.csv, distinct case ids/seeds")
+    ap.add_argument("--mc-scale", type=int, default=1, help="multiply TRAIN_MC particles (4 -> 24000 x 40)")
     a = ap.parse_args()
+    mc = {**TRAIN_MC, "particles": TRAIN_MC["particles"] * a.mc_scale}
     ensure_project_dirs(); _set_xs(); OUT_DIR.mkdir(parents=True, exist_ok=True)
     si, sn = (int(x) for x in a.shard.split("/"))
 
@@ -204,11 +207,11 @@ def main():
         return
 
     if a.mode == "sweep":
-        jobs = [(f"sfrmg_{i+1:04d}", s, a.seed + 1000 + i) for i, s in enumerate(latin_hypercube(a.n_cases, RANGES, a.seed))]
+        jobs = [(f"sfrmg{a.tag}_{i+1:04d}", s, a.seed + 1000 + i) for i, s in enumerate(latin_hypercube(a.n_cases, RANGES, a.seed))]
     else:
-        jobs = [(f"noise_{tag}_{r}", st, 90000 + 100 * j + r) for j, (tag, st) in enumerate(NOISE_STATES.items())
+        jobs = [(f"noise{a.tag}_{tag}_{r}", st, (190000 if a.tag else 90000) + 100 * j + r) for j, (tag, st) in enumerate(NOISE_STATES.items())
                 for r in range(N_REPEAT)]
-    out = OUT_DIR / f"{a.mode}.shard{si}.csv"
+    out = OUT_DIR / f"{a.mode}{a.tag}.shard{si}.csv"
     done = set(pd.read_csv(out).case_id) if out.exists() else set()
     rows = pd.read_csv(out).to_dict("records") if out.exists() else []
     for idx, (cid, st, seed) in enumerate(jobs):
@@ -216,13 +219,14 @@ def main():
             continue
         t0 = time.perf_counter()
         try:
-            row = run_lattice(st, seed=seed, rdir=RUNS_DIR / "sfr_mg" / cid, **TRAIN_MC)
+            row = run_lattice(st, seed=seed, rdir=RUNS_DIR / "sfr_mg" / cid, **mc)
         except Exception as e:
             print(f"{cid} FAILED: {e!r}", flush=True)
             continue
         row["case_id"] = cid
         if a.mode == "noise":
-            row["state_tag"] = cid.split("_")[1]
+            row["state_tag"] = cid.split("_")[-2]
+        row["mc_particles"], row["mc_batches"], row["mc_inactive"] = mc["particles"], mc["batches"], mc["inactive"]
         rows.append(row)
         pd.DataFrame(rows).to_csv(out, index=False)
         print(f"{cid}: k_inf={row['k_inf']:.5f} +-{row['k_inf_std']*1e5:.0f} pcm  {time.perf_counter()-t0:.0f}s",
