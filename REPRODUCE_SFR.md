@@ -18,22 +18,26 @@ No OpenMC, nuclear data or GPU is needed. `reproduce_sfr.py` works in a separate
 four surrogates, repeats every core analysis, interval, check, statistic and figure (25 steps, and four more for the repetition with new seeds), and compares every number with the stored
 one: 0.1 pcm, or 0.1 % for other quantities. It ends with PASSED or NOT PASSED and writes `report.json`. The Linux run took 21 minutes on 32 cores. On an Apple M2 with `--cores 6` it takes about 47 minutes.
 
-Some fits, mainly Gaussian processes, are not reproducible to the last digits, because their optimiser stops at slightly different points. On macOS this happens even
-in two identical runs. The quantities that depend on them have wider limits, listed at the top of `reproduce_sfr.py`: cross-validation scores, test errors of single
-constants, prediction intervals and their coverage, the change of a power by the surrogate, ratios of small numbers and bootstrap fractions. The k values and
-error terms of the cores have no exception, apart from those of the retrained surrogates in the repetition (last section).
+On another processor type a fitted model can differ slightly, so quantities that depend directly on the fits have wider limits, listed at the top of `reproduce_sfr.py`: cross-validation
+scores, test errors of single constants, prediction intervals and their coverage, the change of a power by the surrogate, ratios of small numbers and bootstrap fractions. The k values
+and error terms of the cores have no exception.
 
-**Ties.** Where the best candidate model beats the published choice by less than 1 % in the cross-validation, the published choice is kept and the tie is reported. For one constant of
-S3 (chi5) the choice is a coin toss. With the other model single small cores change by up to 1.5 pcm and the S3 rms on set 2 stays 17.4 pcm.
+**Seed of the Gaussian processes.** Until 24 Dec 2026 the restarts of the Gaussian-process optimiser had no seed (`SubsampledGPR` in `02_assembly/train_assembly_surrogate.py`), so a refit could
+stop at another solution. A complete rerun failed for this reason: one constant of S3 (chi5) changed, single cores moved by up to 0.15 pcm and the k-infinity of single fuel types by up to 1.2 pcm. An earlier version of this
+guide wrongly blamed the arithmetic of macOS. With the seed, S1, S2, S3, S-VTR and the surrogate of the LWR paper are the same as before. What changed is one constant of the second S3
+(last section) and a few of the refits behind the prediction intervals.
 
-**Runs so far (24 Dec 2026).** With the limits as they are now, a run on Linux (Intel Xeon, pinned environment) and one on macOS (Apple M2) both pass: 10,753 numbers in
-24 files. Most of the wider limits and the tie rule were set after seeing the first runs, which failed with 0.1 pcm and 0.1 % for everything. The largest differences:
+**Ties.** Where the best candidate model beats the published choice by less than 1 % in the cross-validation, the published choice is kept and the tie is reported. This happens for constants
+of S1, S2, S-VTR and the surrogates of the repetition, not for S3.
+
+**Runs of the seeded version (25 Dec 2026).** A run on Linux (Intel Xeon, pinned environment) and one on macOS (Apple M2) both pass: 12,418 numbers in 28 files. Apart from the cross-validation scores,
+9 numbers on Linux and none on macOS need one of the wider limits. The largest differences:
 
 | Quantity | Linux | macOS |
 |---|---|---|
-| k values and error terms of all cores | 0.08 pcm (S2), 0.025 (S-VTR), below 0.001 (S3) | below 0.001 pcm |
-| Edges and half-widths of the prediction intervals (sampling error of an edge: 1.6 to 5 pcm) | 0.9 pcm | 1.5 pcm |
-| Coverage of the S-VTR interval for k-infinity | 151 instead of 149 of 160 test lattices | none |
+| k values and error terms of all cores | 0.08 pcm (S2), below 0.001 pcm (S3, S-VTR) | 0.006 pcm (S2), below 0.001 pcm (S3, S-VTR) |
+| Results of the repetition with new seeds | 0.07 pcm | below 0.001 pcm |
+| Half-width of the interval of one near-zero scattering constant | 0.2 % of its value | none |
 | Test error of one near-zero scattering constant | 0.1 % of its value | none |
 
 Not repeated, because they are Monte Carlo results themselves: the six-group transport runs (`sfr_mg/spatial_transport/`) and the 24-group runs
@@ -103,19 +107,18 @@ The limits were written down before the runs. 13 of 14 are met, G3 is missed.
 | G4 | Reference k with published against ten times more histories, rms (pcm) | 18.3 expected | 19.3 | p > 0.05 | met (0.56) |
 | G5 | Own error of S3 against the precise references (pcm) | at most 16 | 4.6, at most 8.0 | at most 16 | met |
 | G6 | Own error of S2 against the precise references (pcm) | 29 | 37 | 20 to 42 | met |
-| G7 | S3 trained again on 640 new lattices: own error (pcm); k-infinity test error (pcm) | 4.6; 36 | 4.4, at most 7.8; 32 | at most 16; 29 to 43 | met |
+| G7 | S3 trained again on 640 new lattices: own error (pcm); k-infinity test error (pcm) | 4.6; 36 | 4.0, at most 7.5; 32 | at most 16; 29 to 43 | met |
 | G8 | S2 trained again on 200 new lattices: own error (pcm); correlation of its error with the plutonium fraction | 37; -0.89 | 37; -0.94 | 20 to 42 and above S3; negative | met |
 | G9 | Scatter of k-infinity of the new 640 lattices over the reported value; noise of k-infinity from the constants (pcm) | 0.99; 37.7 | 1.00 (0.94 to 1.06); 39.2 | includes 1; 34 to 41 | met |
 | G10 | Core k of MOX-1 and VTR-1, second minus first run (pcm) | | +0.6, -18.0 | 2.6 standard deviations | met (0.1, 1.5) |
 
 "At most" is a one-sided 95 % bound. In G7 and G8 the first-run values are for the published surrogates against the same precise references.
 
-**Repeating this analysis.** The four extra steps were run on macOS from an unpacked archive. The new S3 is not reproducible to 0.1 pcm: in one of four retrainings the fit of chi4 stopped at another
-point, which changed the error of single cores by up to 1.0 pcm and the 7.8 pcm bound to 7.5. Results that depend on the surrogates of the repetition therefore have a limit of 2 pcm or 3 % (0.05 for
-correlations and fractions), set after seeing this. Met or missed must agree for every limit. The core, reference and lattice results keep 0.1 pcm.
+**A correction.** The second S3 was first trained before the seed was fixed (see Level 1). Its rms error was then 7.0 pcm, its own part 4.4 pcm and its bound 7.8 pcm. The table has the values with the seed. No limit changed
+its outcome.
 
 **The missed limit.** The core k agreed better than its reported uncertainty allows. `check_core_k_uncertainty.py` followed this up with three more runs of each core and a test
 fixed before they started. From these 60 runs alone the ratio is 0.98 (0.81 to 1.26), and successive batches are uncorrelated. The reported uncertainty is right and the 0.67 was chance.
 
-**Not covered by a limit.** The mean of S3's error over the 20 cores is +4.6 pcm with the published training set and -1.6 pcm with the new one. The environment term of a single core moves by up to
+**Not covered by a limit.** The mean of S3's error over the 20 cores is +4.6 pcm with the published training set and -1.4 pcm with the new one. The environment term of a single core moves by up to
 96 pcm between the runs. That is more than the reference noise explains, because the constants tallied inside the core have noise of their own.

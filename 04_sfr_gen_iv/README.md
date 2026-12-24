@@ -27,7 +27,7 @@ The conventional error of the reflected cores is the remainder of two large oppo
 of S3 cannot be told apart from the noise. All cores are two-dimensional with fresh fuel.
 
 **Repeated with new seeds.** Against references with ten times the histories, the error of S3 is 7.2 pcm rms, its own part at most 8 pcm, and a second S3 trained on 640 new lattices gives
-7.0 pcm rms. S2 has 38 pcm, and so does a second S2. 13 of 14 limits fixed beforehand are met; the miss and its follow-up are in [REPRODUCE_SFR.md](../REPRODUCE_SFR.md).
+6.8 pcm rms. S2 has 38 pcm, and so does a second S2. 13 of 14 limits fixed beforehand are met; the miss and its follow-up are in [REPRODUCE_SFR.md](../REPRODUCE_SFR.md).
 
 Removal must be built from Σa + event-count out-scatter − in-group (n,xn) excess, from an **uncorrected** scatter matrix; OpenMC's default
 P0-corrected matrix biases k∞ badly.

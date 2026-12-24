@@ -10,8 +10,8 @@ model, so nothing in this repository is overwritten. No OpenMC and no nuclear da
 only the statistics are repeated. See REPRODUCE_SFR.md.
 
 Comparison: a number in pcm or a k value passes if it agrees within --tol-pcm (0.1 pcm), any other number within --tol-rel (relative) or 1e-12
-absolute. Every expected file and figure must exist. Wall times are left out. Some model fits (Gaussian processes) are not
-reproducible to the last digits, between two runs or two processor types, so these have their own limits:
+absolute. Every expected file and figure must exist. Wall times are left out. On another processor type a fitted
+model can differ in the last digits or stop at another solution, so these have their own limits:
     cross-validation scores of the candidate models        10 %
     test errors of the single constants                    0.5 %
     prediction intervals (ten refits, 200 random draws)    2 pcm, 3 %
@@ -19,9 +19,8 @@ reproducible to the last digits, between two runs or two processor types, so the
     change of a power by the surrogate                     0.0005 percentage points
     surrogate term over noise, full-size cores             0.01
     fraction of 10,000 bootstrap resamples                 5 resamples
-Ties: the optimiser of the Gaussian processes stops at slightly different points, on macOS even in two identical runs. Where the best
-candidate beats the model of the stored result by less than 1 % in the cross-validation, the stored choice is kept and the tie is reported.
-The published result contains one such coin toss that reaches the cores (S3, chi5): the other choice changes a core by up to 1.5 pcm.
+Ties: the stored results were first computed when the restarts of the Gaussian-process optimiser had no seed. Where the best candidate now
+beats the model of the stored result by less than 1 % in the cross-validation, the stored choice is kept and the tie is reported.
 The k values and error terms of the cores have no exception. The limits other than 10 % and 1 % for ties were set after the
 first runs (REPRODUCE_SFR.md). An edge of a prediction interval from 200 draws has a sampling error of about 9 % of the half-width, above
 its limit.
@@ -92,9 +91,6 @@ FIGURES = ["removal", "layouts", "decomposition", "ml_added", "types", "cvplus",
 SKIP = re.compile(r"(seconds|_wall_s|^wall_s|^notes?$|^cores_dir$|^refs_dir$|^selected_models$|^tie_with$)")
 K_VALUE = re.compile(r"/(k_(mc|mesh|ref|ml|transport|diffusion|inf_mc)|(mesh_convergence_k|lattice_k_inf)/\d+|k_inf_range/\d)$")   # compared in pcm
 LIMITS = [  # (path, limit in pcm or None, relative limit, absolute limit)
-    # repetition with new seeds: only what depends on the retrained S2b and S3b (or on S2, S3 against the precise references); met or missed must agree
-    (re.compile(r"^/repeat_model/(k_inf_test|rel_mae_by_family_pct)/|^/repeat/(surrogates|common_part|limits/G[5-8])"), 2.0, 3e-2, 5e-2),
-    (re.compile(r"^/repeat_model/targets/\w+/(mae|rel_mae_pct)$"), None, 3e-2, 0.0),
     (re.compile(r"/cv_scores/"), None, 0.1, 0.0),
     (re.compile(r"/targets/\w+/(mae|rel_mae_pct)$"), None, 5e-3, 0.0),
     (re.compile(r"cvplus.*coverage"), None, 0.0, 0.02),
@@ -103,7 +99,6 @@ LIMITS = [  # (path, limit in pcm or None, relative limit, absolute limit)
     (re.compile(r"_(le0|lt1)_frac$"), None, 0.0, 5e-4),
     (re.compile(r"/full_cores/\w+/ratio$"), None, 0.0, 1e-2),
 ]
-PREFIX = {"sfr_replication": "/repeat", "sfr_mg_surrogate_r2": "/repeat_model", "sfr_mg_surrogate_r3": "/repeat_model"}
 
 
 def compare(ref, new, path, tol, out, scores=None):
@@ -150,7 +145,7 @@ def compare_all(ref_dir: Path, new_dir: Path, tol) -> dict:
         f, g = ref_dir / f"{name}.json", new_dir / f"{name}.json"
         out = res[name] = {"n": 0, "max_pcm": 0.0, "max_rel": 0.0, "max_score_rel": 0.0, "bad": [], "note": []}
         if f.exists() and g.exists():
-            compare(json.loads(f.read_text()), json.loads(g.read_text()), "/cvplus" if name.endswith("cvplus") else PREFIX.get(name, ""), tol, out)
+            compare(json.loads(f.read_text()), json.loads(g.read_text()), "/cvplus" if name.endswith("cvplus") else "", tol, out)
             if not out["n"]:
                 out["bad"].append((name, "nothing compared"))
         else:

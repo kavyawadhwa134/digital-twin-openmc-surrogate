@@ -56,7 +56,7 @@ def test_only_the_limit_on_the_core_uncertainty_is_missed():
     ("cores/terms/classical_total_pcm/second_mean", -46.2, 0.05), ("cores/k_mc_spread_over_reported/ratio", 0.67, 0.005),
     ("reference/rms_pcm", 19.3, 0.05), ("reference/expected_rms_pcm/log_cubic", 18.3, 0.05),
     ("surrogates/S3/rms_pcm", 7.2, 0.05), ("surrogates/S3/own_term/upper95_normal_theory_pcm", 8.0, 0.05),
-    ("surrogates/S3b/rms_pcm", 7.0, 0.05), ("surrogates/S3b/own_term/upper95_normal_theory_pcm", 7.8, 0.05),
+    ("surrogates/S3b/rms_pcm", 6.8, 0.05), ("surrogates/S3b/own_term/upper95_normal_theory_pcm", 7.5, 0.05),
     ("surrogates/S2/rms_pcm", 37.7, 0.05), ("surrogates/S2b/rms_pcm", 37.6, 0.05), ("surrogates/S2b/type_k_inf_corr_with_pu", -0.94, 0.005)])
 def test_numbers_quoted_in_the_guide(path, value, tol):
     v = _result("sfr_replication")
@@ -70,12 +70,11 @@ def test_extra_runs_confirm_the_reported_core_uncertainty():
     assert (r["ratio"], *r["ci95"]) == pytest.approx((0.98, 0.81, 1.26), abs=0.005) and r["dof"] == 40
 
 
-def test_only_values_of_the_retrained_surrogates_have_the_wider_limit():
+def test_the_repetition_has_no_wider_limits():
     def differs(path, ref, new):
         out = {"n": 0, "max_pcm": 0.0, "max_rel": 0.0, "max_score_rel": 0.0, "bad": [], "note": []}
         rs.compare(ref, new, path, (0.1, 1e-3), out)
         return bool(out["bad"])
-    assert not differs("/repeat/surrogates/S3b/ml_added_pcm/0", 5.0, 6.9) and differs("/repeat/surrogates/S3b/ml_added_pcm/0", 5.0, 7.1)
-    assert differs("/repeat/cores/terms/classical_total_pcm/second_mean", 5.0, 5.2) and differs("/repeat/reference/rms_pcm", 5.0, 5.2)
-    assert differs("/configs/0/ml_added_pcm", 5.0, 5.2)                                      # published results
-    assert differs("/repeat/limits/G7a own term of S3b at most 16 pcm/met", True, False)
+    assert differs("/surrogates/S3b/ml_added_pcm/0", 5.0, 5.2) and not differs("/surrogates/S3b/ml_added_pcm/0", 5.0, 5.05)
+    assert differs("/cores/terms/classical_total_pcm/second_mean", 5.0, 5.2)
+    assert differs("/limits/G7a own term of S3b at most 16 pcm/met", True, False)

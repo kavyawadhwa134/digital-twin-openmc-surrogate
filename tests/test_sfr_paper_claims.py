@@ -20,9 +20,9 @@ CLAIMS = [
     # repetition with new seeds
     (RP, "surrogates/S3/rms_pcm", 7.2, 0.05), (RP, "surrogates/S3/max_abs_pcm", 15, 0.5), (RP, "surrogates/S3/mean_pcm", 4.6, 0.05),
     (RP, "surrogates/S3/own_term/own_pcm", 4.6, 0.05), (RP, "surrogates/S3/own_term/upper95_normal_theory_pcm", 8, 0.5), (RP, "surrogates/S3/own_term/variance_le0_frac", 0.09, 0.005),
-    (RP, "surrogates/S3b/rms_pcm", 7.0, 0.05), (RP, "surrogates/S3b/own_term/own_pcm", 4.4, 0.05), (RP, "surrogates/S3b/own_term/upper95_normal_theory_pcm", 8, 0.5),
+    (RP, "surrogates/S3b/rms_pcm", 6.8, 0.05), (RP, "surrogates/S3b/own_term/own_pcm", 4.0, 0.05), (RP, "surrogates/S3b/own_term/upper95_normal_theory_pcm", 7, 0.5),
     (RP, "surrogates/S2/rms_pcm", 37.7, 0.05), (RP, "surrogates/S2b/rms_pcm", 37.6, 0.05), (RP, "surrogates/S3/own_term/rms_noise_pcm", 5.5, 0.05),
-    (RP, "surrogates/S3/type_k_inf_slope_pcm_per_pu_point", -2.3, 0.05), (RP, "surrogates/S3b/type_k_inf_slope_pcm_per_pu_point", -2.5, 0.05),
+    (RP, "surrogates/S3/type_k_inf_slope_pcm_per_pu_point", -2.3, 0.05), (RP, "surrogates/S3b/type_k_inf_slope_pcm_per_pu_point", -2.3, 0.05),
     (RP, "surrogates/S2/type_k_inf_slope_pcm_per_pu_point", -16, 0.5), (RP, "surrogates/S2b/type_k_inf_slope_pcm_per_pu_point", -22, 0.5),
     (RP, "reference/rms_pcm", 19.3, 0.05), (RP, "reference/expected_rms_pcm/log_cubic", 18.3, 0.05), (RP, "cores/terms/classical_total_pcm/difference", -6, 0.5),
     (RP, "cores/k_mc_spread_over_reported/ratio", 0.67, 0.005), (RP, "cores/k_mc_spread_over_reported/ci95/0", 0.51, 0.005), (RP, "cores/k_mc_spread_over_reported/ci95/1", 0.96, 0.005),
@@ -88,7 +88,7 @@ CLAIMS = [
     (N, "cvplus_v3/k_inf_test/coverage_90_vs_mc_constants", 0.82, 0.0051), (N, "cvplus_v2/k_inf_test/coverage_90_vs_mc_constants", 0.92, 0.005),
     (N, "cvplus_v3/set2/halfwidth_pcm_mean", 38, 0.5), (N, "cvplus_v2/set2/halfwidth_pcm_mean", 181, 0.5),
     (N, "cvplus_v3/set1/coverage_k_ref_in_90", 1, 0), (N, "cvplus_v3/set2/coverage_k_ref_in_90", 1, 0), (N, "cvplus_v2/set2/coverage_k_ref_in_90", 1, 0),
-    (FC, "vtr_lattice/target_coverage_90/mean", 0.908, 0.0005), (FC, "vtr_lattice/target_coverage_95/mean", 0.955, 0.0005),
+    (FC, "vtr_lattice/target_coverage_90/mean", 0.907, 0.0005), (FC, "vtr_lattice/target_coverage_95/mean", 0.955, 0.0005),
     (FC, "vtr_lattice/k_inf_halfwidth_pcm/mean", 84, 0.5), (FC, "vtr_lattice/k_inf_coverage_90_vs_mc_constants", 0.93, 0.005),
     # full-size cores
     (ST, "full_cores/m01/ml_added_pcm", 2.4, 0.05), (ST, "full_cores/m02/ml_added_pcm", 9.7, 0.05), (ST, "full_cores/v01/ml_added_pcm", 1.3, 0.05),

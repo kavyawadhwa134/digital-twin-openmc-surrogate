@@ -81,7 +81,8 @@ class SubsampledGPR(BaseEstimator, RegressorMixin):
         n = len(X)
         idx = rng.choice(n, size=min(self.cap, n), replace=False)
         kernel = self.kernel or (Matern(nu=2.5) + WhiteKernel())
-        self._gpr = GaussianProcessRegressor(kernel=kernel, normalize_y=True, n_restarts_optimizer=2)
+        # the optimiser restarts need the seed too, or a refit can stop at another solution
+        self._gpr = GaussianProcessRegressor(kernel=kernel, normalize_y=True, n_restarts_optimizer=2, random_state=self.random_state)
         self._gpr.fit(X[idx], y[idx])
         return self
 

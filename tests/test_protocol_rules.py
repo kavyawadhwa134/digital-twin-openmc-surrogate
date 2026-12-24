@@ -44,3 +44,23 @@ def test_core_scripts_import_cleanly():
 def test_every_script_parses():
     for p in _all_scripts():
         ast.parse(p.read_text(), filename=str(p))
+
+
+def test_gaussian_process_fits_do_not_depend_on_the_global_random_state():
+    """The optimiser restarts once had no seed, so a refit could stop at another solution."""
+    import numpy as np
+    from train_assembly_surrogate import SubsampledGPR
+    rng = np.random.default_rng(0)
+    X, y = rng.uniform(size=(40, 3)), rng.normal(size=40)                 # noise only: several local optima
+    np.random.seed(1)
+    a = SubsampledGPR(random_state=0).fit(X, y)._gpr
+    np.random.seed(2)
+    b = SubsampledGPR(random_state=0).fit(X, y)._gpr
+    assert a.random_state == 0 and np.array_equal(a.kernel_.theta, b.kernel_.theta)
+
+
+def test_every_gaussian_process_has_a_seed():
+    for p in _all_scripts():
+        for node in ast.walk(ast.parse(p.read_text())):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) == "GaussianProcessRegressor":
+                assert "random_state" in {k.arg for k in node.keywords}, f"{p.name}:{node.lineno}"
