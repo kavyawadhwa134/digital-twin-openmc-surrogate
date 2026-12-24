@@ -37,11 +37,11 @@ import time
 from pathlib import Path
 
 import numpy as np
-import openmc
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401
+from openmc_api import openmc  # noqa: E402
 from project_config import FIGURE_DIR, PROCESSED_DATA_DIR, RUNS_DIR, ensure_project_dirs
 from run_assembly_sweep import latin_hypercube
 from run_sfr_mg_sweep import _set_xs, flat_row, mg_constants, mg_library, node_from_row

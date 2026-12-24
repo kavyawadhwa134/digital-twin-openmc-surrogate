@@ -28,10 +28,10 @@ import time
 from pathlib import Path
 
 import numpy as np
-import openmc
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401
+from openmc_api import openmc  # noqa: E402
 from project_config import DEFAULT_CROSS_SECTIONS, RUNS_DIR, ensure_project_dirs
 from run_sfr_mg_cores import (GLOBAL, LATTICE_MC, LAT_N, SUPERCELL_MC, as_lists, build_core, build_supercell,
                               periphery_type, type_state)

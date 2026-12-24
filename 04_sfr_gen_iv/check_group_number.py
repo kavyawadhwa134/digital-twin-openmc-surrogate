@@ -20,10 +20,10 @@ import time
 from pathlib import Path
 
 import numpy as np
-import openmc
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401
+from openmc_api import openmc  # noqa: E402
 import run_sfr_mg_sweep as sw
 
 EDGES6 = list(sw.GROUP_EDGES_EV)

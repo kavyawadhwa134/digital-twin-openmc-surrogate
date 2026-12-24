@@ -32,10 +32,10 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-import openmc
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401  (puts every component folder on sys.path)
+from openmc_api import openmc  # noqa: E402
 from project_config import DEFAULT_CROSS_SECTIONS, RUNS_DIR, ensure_project_dirs
 from run_sfr_mg_sweep import G, OUT_DIR, mg_constants, mg_library, run_lattice
 from run_sfr_pincell_sweep import build_sfr_materials

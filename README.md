@@ -30,7 +30,7 @@ alt="Surrogate pipeline and leakage-free evaluation protocol"></p>
 | [1. LWR pin cell](01_lwr_pincell/) | 700 OpenMC cases | k-eff MAE 236 ± 3 pcm, at the Monte Carlo label-noise floor |
 | [2. Assembly group constants](02_assembly/) | 500 7×7 lattices | 11 constants at 0.04–0.12 % relMAE; k∞ from predicted constants reproduces k∞ from MC constants to ~31 pcm |
 | [3. Core closure vs Monte Carlo](03_core_closure/) | 35 reflective colorsets (3×3 / 4×4 / 5×5) | ML-added k error 17.5 pcm mean-abs (rms 20.4) against references at 10× the histories; 23 pcm (rms 30, reference noise 26) against single-run references; max power error 1.27 % mean, surrogate share ≤ 0.12 % |
-| [4. SFR (Gen IV)](04_sfr_gen_iv/) | 150 MOX pin cells + 6-group pilot on 4 cores | k∞ MAE 211 pcm vs 203 pcm label σ, 4.3× better than linear; 6-group core pilot ML-added ≤ 40 pcm |
+| [4. SFR (Gen IV)](04_sfr_gen_iv/) | 150 MOX pin cells; 6-group study on 40 small and 5 full-size cores | k∞ MAE 211 pcm vs 203 pcm label σ, 4.3× better than linear; 6 groups: surrogate adds 17 pcm rms, the same as the noise of the reference constants ([repeat it](REPRODUCE_SFR.md)) |
 | [5. HUX XS lookup](05_hux_xs_lookup/) | ENDF/B-VIII.0 grids, 6–30 nuclides | bit-exact (max rel. error 0); 3.5–5.0× vs per-nuclide binary search on CPU |
 | [6. Digital twin](06_digital_twin/) | simulated transients | LSTM + MC-dropout, recalibrated coverage 77 % (1σ) / 94 % (2σ) |
 
@@ -88,7 +88,7 @@ These caveats are part of the result, not footnotes.
 ├── 01_lwr_pincell/          LWR pin-cell sweep + surrogate (protocol testbed)
 ├── 02_assembly/             7x7 assembly group-constant surrogate, CV+ intervals, validation sets
 ├── 03_core_closure/         core solve vs direct Monte Carlo: 35-core campaign, reflected cores, timing
-├── 04_sfr_gen_iv/           sodium-cooled fast reactor: pin-cell surrogate + 6-group core pilot
+├── 04_sfr_gen_iv/           sodium-cooled fast reactor: pin-cell surrogate + 6-group cores
 ├── 05_hux_xs_lookup/        HUX hash-indexed unionized XS lookup (CPU harness, GPU, CUDA kit)
 │   ├── cuda/                self-contained CUDA benchmark (no OpenMC needed, grids baked in)
 │   └── rejected_value_mlp/  the rejected value-predicting network, kept as a negative result

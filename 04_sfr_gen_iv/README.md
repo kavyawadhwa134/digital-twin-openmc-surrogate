@@ -11,32 +11,39 @@ no thermal flux, so the two-group boundary moves from 0.625 eV to **0.1 MeV**.
 √(2/π)·σ ≈ 166 pcm), **4.3× better than a linear baseline**, on the identical leakage-free
 protocol as the LWR assembly. CV+ intervals in `sfr_surrogate_uq.py`.
 
-## Six-group core pilot (separate study)
+## Six-group cores (SFR paper)
 
-Two-group diffusion is wrong for a fast core, so a six-group pilot was built: 200 Latin-hypercube
-pin-cell lattices, a G-group diffusion solver (`common/diffusion_mg.py`, unit-tested), and four
-cores (3×3 and 4×4 colorsets, two 5×5 steel-and-sodium-reflected cores; square 15×15-pin
-assemblies without a duct, a simplification of hexagonal SFR cores).
+Two-group diffusion is wrong for a fast core, so the core study uses six groups. How to repeat it: [REPRODUCE_SFR.md](../REPRODUCE_SFR.md),
+`python reproduce_sfr.py`.
 
-| | 3×3 | 4×4 | 5×5 (a) | 5×5 (b) |
-|---|---|---|---|---|
-| Classical error (reference constants vs MC) | −113 | −72 | +117 | +77 pcm |
-| ML-added | −15 | −8 | −40 | −19 pcm |
+| Cores | Conventional error (pcm) | Surrogate-induced error (pcm) | Noise of the reference constants (pcm) |
+|---|---|---|---|
+| Set 2, 12 reflective + 8 reflected, S2 (150 lattices) | rms 107 | rms 33.9 | rms 17.5 |
+| Set 2, S3 (480 lattices, four times the histories) | rms 107 | rms 17.4 | rms 17.5 |
+| MOX-1, MOX-2 | +111, +52 | +2.4, +9.7 | 4.9, 4.4 |
+| VTR-1, VTR-2, VTR-3 | +413, +409, +178 | +1.3, -4.3, +5.9 | 5.9, 3.1, 3.1 |
 
-Reference-constant noise is 12–21 pcm; power error ≤ 2.0 %, of which the ML adds ≤ 0.05 %.
-Removal must be built from Σa + event-count out-scatter − in-group (n,xn) excess, from an
-**uncorrected** scatter matrix; OpenMC's default P0-corrected matrix biases k∞ badly. Four cores
-are a pilot, not a distribution, and the v2 surrogate's feature set was chosen after a look at
-the v1 test set (its test numbers are post hoc; the cores were a clean test).
+The conventional error of the reflected cores is the remainder of two large opposite terms, so its size is not a measure of accuracy. The error
+of S3 cannot be told apart from the noise. All cores are two-dimensional with fresh fuel.
+
+Removal must be built from Σa + event-count out-scatter − in-group (n,xn) excess, from an **uncorrected** scatter matrix; OpenMC's default
+P0-corrected matrix biases k∞ badly.
+
+**Noise of the constants.** `sfr_label_noise.py` measures it from the scatter of the 640 training lattices about a cubic surface in the
+logarithms of the inputs. A cubic in the plain inputs does not fit the fission constants and doubles their apparent noise.
 
 ## Scripts
 
 | Script | Purpose |
 |---|---|
-| `run_sfr_pincell_sweep.py` | Two-group SFR pin-cell sweep (~90 s/case). |
-| `train_sfr_pincell_surrogate.py` | Surrogate with the assembly protocol (`evaluate_target`). |
-| `sfr_surrogate_uq.py` | CV+ intervals and learning curve. |
-| `run_sfr_mg_sweep.py` | Six-group lattice constants (`sweep` / `noise` modes, `--shard i/N`). |
-| `train_sfr_mg_surrogate.py` | Six-group surrogate. |
-| `run_sfr_mg_cores.py` | Direct MC references for the four pilot cores. |
-| `analyze_sfr_mg_cores.py` | Error decomposition → `models/sfr_mg_core_pilot.json`. |
+| `run_sfr_pincell_sweep.py`, `train_sfr_pincell_surrogate.py`, `sfr_surrogate_uq.py` | Two-group pin cell: sweep, surrogate, CV+ intervals. |
+| `run_sfr_mg_sweep.py`, `run_vtr_assembly_sweep.py` | Six-group lattice constants, MOX pin cell and VTR assembly (Monte Carlo). |
+| `run_sfr_mg_cores.py`, `run_sfr_mg_campaign.py` | Development cores; core sets 1 and 2 (Monte Carlo). |
+| `run_sfr_mg_fullcore.py`, `run_vtr_cores.py`, `run_fullcore_refs.py` | Full-size cores and their references (Monte Carlo). |
+| `sfr_label_noise.py` | Noise of the lattice constants and its effect on k. |
+| `train_sfr_mg_surrogate.py` | Surrogates S1, S2, S3 and S-VTR. |
+| `analyze_sfr_mg_cores.py`, `analyze_vtr_cores.py` | Error terms of every core. |
+| `diagnose_sfr_mg_campaign_types.py` | Error per fuel type. |
+| `sfr_mg_cvplus.py`, `fullcore_cvplus.py` | CV+ intervals of constants, k and powers. |
+| `check_sfr_removal_forms.py`, `check_spatial_term_transport.py`, `check_group_number.py` | Removal definition, transport split, 24 groups. |
+| `make_sfr_paper_figures.py`, `make_sfr_fullcore_figure.py`, `sfr_paper_statistics.py` | Figures and quoted numbers. |

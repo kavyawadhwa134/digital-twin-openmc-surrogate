@@ -1,20 +1,22 @@
 """Six-group SFR constant surrogate (fast-core pilot), with the LWR paper protocol.
 
 Data: data/processed/sfr_mg/sweep.shard*.csv (LHS over the seven pin-cell inputs, run_sfr_mg_sweep.py) and the
-repeat-seed set noise.shard*.csv (label noise). Split 75/25 with a fixed seed; per-target model selection by
+label noise measured by sfr_label_noise.py. Split 75/25 with a fixed seed; per-target model selection by
 repeated K-fold CV on the training pool only (train_assembly_surrogate.evaluate_target, same six-model pool);
 the test set is evaluated once.
 
-Reported per target: relative MAE, linear-baseline relative MAE, and the repeat-seed label noise (relative std);
+Reported per target: relative MAE, linear-baseline relative MAE, and the label noise (relative std);
 for k_inf from the predicted constants (multigroup infinite-medium eigenvalue, diffusion_mg.kinf): MAE in pcm vs
-the Monte Carlo k_inf of the test lattices, against the perfect-model floor sqrt(2/pi) * sigma, sigma from the
-repeat-seed spread of (constants-k_inf - MC k_inf) combined.
+the Monte Carlo k_inf of the test lattices, and against k_inf from their own constants, each with the perfect-model
+floor sqrt(2/pi) * sigma.
 
 Model pool: the LWR paper six-model pool PLUS one physics-feature quadratic ridge (volume fractions: fuel, fuel x Pu,
 clad, sodium x density; sqrt(T_fuel), T_coolant, Pu, pitch). Added after the first run (LWR paper pool only, kept as
 models/sfr_mg_surrogate_v1_paperpool.*) showed nu-Sigma_f fitted at 0.31 % against 0.05 % label noise; the candidate
 was chosen by CV on the training pool only, but the test set had been seen once, so the v2 test-set numbers are
 post-hoc. The fast cores (analyze_sfr_mg_cores.py) had not been used for any ML evaluation and remain a clean test.
+
+--pool lwr repeats the first run (surrogate S1). --noise-only renews the label-noise entries of a stored result.
 
 Outputs: models/sfr_mg_surrogate.joblib, models/sfr_mg_surrogate.json (v2, default).
 
@@ -80,13 +82,17 @@ def active_targets(df):
 
 def model_pool(random_state=0, phys=phys_features):
     pool = build_models(random_state=random_state)
+    if phys is None:                            # surrogate S1: the LWR paper pool only
+        return pool
     pool["quad_phys"] = make_pipeline(FunctionTransformer(phys), StandardScaler(),
                                       PolynomialFeatures(2), Ridge(alpha=0.1))
     return pool
 
 
-def evaluate_target_ext(X_train, y_train, X_test, y_test, n_folds=3, n_repeats=3, phys=phys_features):
-    """train_assembly_surrogate.evaluate_target with the extended pool (same CV scheme, test used once)."""
+def evaluate_target_ext(X_train, y_train, X_test, y_test, n_folds=3, n_repeats=3, phys=phys_features, published=None):
+    """train_assembly_surrogate.evaluate_target with the extended pool (same CV scheme, test used once).
+
+    published: the model chosen in the stored result. It is kept if its new score is within 1 % of the best one (a tie)."""
     scores = {}
     for rep in range(n_repeats):
         for name, pipe in model_pool(random_state=rep * 17, phys=phys).items():
@@ -94,17 +100,20 @@ def evaluate_target_ext(X_train, y_train, X_test, y_test, n_folds=3, n_repeats=3
             s = cross_val_score(pipe, X_train, y_train, cv=kf, scoring="neg_mean_absolute_error", n_jobs=1)
             scores.setdefault(name, []).append(float(-s.mean()))
     best = min(scores, key=lambda k: np.mean(scores[k]))
+    tie = None
+    if published in scores and published != best and np.mean(scores[published]) < 1.01 * np.mean(scores[best]):
+        best, tie = published, best
     pipe = model_pool(random_state=0, phys=phys)[best].fit(X_train, y_train)
     pred = pipe.predict(X_test)
     mae = float(np.mean(np.abs(pred - y_test)))
     return best, pipe, pred, {"selected_model": best, "mae": mae,
                               "rel_mae_pct": mae / (np.mean(np.abs(y_test)) + 1e-30) * 100,
-                              "cv_scores": {k: float(np.mean(v)) for k, v in scores.items()}}
+                              "cv_scores": {k: float(np.mean(v)) for k, v in scores.items()}, **({"tie_with": tie} if tie else {})}
 
 
-def fit_one(t, Xtr, ytr, Xte, yte, phys=phys_features):
+def fit_one(t, Xtr, ytr, Xte, yte, phys=phys_features, published=None):
     t0 = time.perf_counter()
-    name, pipe, pred, met = evaluate_target_ext(Xtr, ytr, Xte, yte, phys=phys)
+    name, pipe, pred, met = evaluate_target_ext(Xtr, ytr, Xte, yte, phys=phys, published=published)
     lin = make_pipeline(StandardScaler(), Ridge(alpha=1e-3)).fit(Xtr, ytr)
     lp = lin.predict(Xte)
     met["linear_rel_mae_pct"] = float(np.mean(np.abs(lp - yte)) / np.mean(np.abs(yte)) * 100)
@@ -125,15 +134,39 @@ def predict_rows(models, X, targets_all):
     return rows
 
 
+def add_label_noise(out):
+    """Label noise of the training set and the errors a perfect model would show against it (sfr_label_noise.py)."""
+    from sfr_label_noise import set_noise
+    noise = set_noise(out["family"], f"sweep{out['data_tag']}")
+    for t, m in out["targets"].items():
+        m["label_rel_std_pct"] = noise["target_rel_std"][t] * 100
+    out["label_noise"] = noise
+    out["k_inf_test"]["perfect_model_mae_vs_mc_pcm"] = float(np.sqrt(2 / np.pi) * noise["k_const_minus_mc_std_pcm"])
+    out["k_inf_test"]["perfect_model_mae_vs_mcconstants_pcm"] = float(np.sqrt(2 / np.pi) * noise["k_const_std_pcm"])
+    return out
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-tag", default="", help="e.g. _v3: train on sweep_v3.shard*.csv, label noise from noise_v3")
+    ap.add_argument("--data-tag", default="", help="e.g. _v3: train on sweep_v3.shard*.csv")
     ap.add_argument("--out", default="sfr_mg_surrogate", help="models/<out>.joblib/.json (never overwrite v2 by accident)")
     ap.add_argument("--family", default="mox", choices=["mox", "vtr"], help="lattice family (data dir, inputs, features)")
+    ap.add_argument("--pool", default="full", choices=["full", "lwr"], help="lwr: without the physics-feature ridge (surrogate S1)")
+    ap.add_argument("--jobs", type=int, default=4, help="constants fitted at the same time")
+    ap.add_argument("--ties-from", type=Path, metavar="JSON",
+                    help="stored result whose model choice is kept where the cross-validation is a tie (within 1 %%)")
+    ap.add_argument("--noise-only", action="store_true", help="renew only the label-noise entries of the stored models/<out>.json")
     a = ap.parse_args()
     ensure_project_dirs()
+    if a.noise_only:
+        f = MODEL_DIR / f"{a.out}.json"
+        old = json.loads(f.read_text())
+        f.write_text(json.dumps(add_label_noise({**old, "data_tag": a.data_tag, "family": a.family}), indent=1))
+        return
     out_dir, INPUTS, phys = family(a.family)
+    if a.pool == "lwr":
+        phys = None
     df = load(f"sweep{a.data_tag}", out_dir)
     rng = np.random.default_rng(SPLIT_SEED)
     idx = rng.permutation(len(df))
@@ -143,32 +176,13 @@ def main():
     targets = active_targets(df)
     print(f"{len(df)} lattices ({len(tr)} train / {len(te)} test), {len(targets)} active targets", flush=True)
 
+    published = {t: m["selected_model"] for t, m in json.loads(a.ties_from.read_text())["targets"].items()} if a.ties_from else {}
     t0 = time.perf_counter()
-    res = Parallel(n_jobs=4)(delayed(fit_one)(t, X[tr], df[t].to_numpy()[tr], X[te], df[t].to_numpy()[te], phys)
+    res = Parallel(n_jobs=a.jobs)(delayed(fit_one)(t, X[tr], df[t].to_numpy()[tr], X[te], df[t].to_numpy()[te], phys, published.get(t))
                              for t in targets)
     wall = time.perf_counter() - t0
     models = {t: p for t, p, _, _ in res}
     metrics = {t: m for t, _, _, m in res}
-
-    # label noise from the repeat-seed set
-    noise = None
-    try:
-        nz = load(f"noise{a.data_tag}", out_dir)
-        g = nz.groupby("state_tag")
-        rel = {t: float(np.sqrt((g[t].var(ddof=1)).mean()) / nz[t].abs().mean()) for t in targets if nz[t].abs().mean() > 0}
-        nz["k_const"] = [dmg.kinf(node_from_row(r)) for _, r in nz.iterrows()]
-        nz["dk"] = nz["k_const"] - nz["k_inf"]
-        noise = {"n_states": int(g.ngroups), "n_runs": int(len(nz)), "target_rel_std": rel,
-                 "k_inf_mc_std_pcm_pooled": float(np.sqrt(g["k_inf"].var(ddof=1).mean()) * 1e5),
-                 "k_inf_reported_std_pcm_mean": float(nz["k_inf_std"].mean() * 1e5),
-                 "k_const_std_pcm_pooled": float(np.sqrt(g["k_const"].var(ddof=1).mean()) * 1e5),
-                 "k_const_minus_mc_mean_pcm_by_state": {k: float(v * 1e5) for k, v in g["dk"].mean().items()},
-                 "k_const_minus_mc_std_pcm_pooled": float(np.sqrt(g["dk"].var(ddof=1).mean()) * 1e5)}
-        for t in targets:
-            if t in rel:
-                metrics[t]["label_rel_std_pct"] = rel[t] * 100
-    except SystemExit:
-        pass
 
     # k_inf from predicted constants vs MC (test set), and from the MC constants themselves
     dte = df.iloc[te]
@@ -182,22 +196,19 @@ def main():
             "mae_mcconstants_vs_mc_pcm": float(np.mean(np.abs(k_mcgc - k_mc)) * 1e5),
             "bias_mcconstants_vs_mc_pcm": float(np.mean(k_mcgc - k_mc) * 1e5),
             "k_inf_range": [float(k_mc.min()), float(k_mc.max())]}
-    if noise:
-        s = noise["k_const_minus_mc_std_pcm_pooled"]
-        kres["perfect_model_mae_vs_mc_pcm"] = float(np.sqrt(2 / np.pi) * np.sqrt(s ** 2 + 0.0) )
-        kres["perfect_model_mae_vs_mcconstants_pcm"] = float(np.sqrt(2 / np.pi) * noise["k_const_std_pcm_pooled"])
 
     groups = {}
     for f in ("D", "Sr", "nuSf", "Sf", "chi"):
         groups[f] = float(np.mean([metrics[f"{f}{g}"]["rel_mae_pct"] for g in range(G) if f"{f}{g}" in metrics]))
     out = {"n_lattices": int(len(df)), "n_train": int(len(tr)), "n_test": int(len(te)), "split_seed": SPLIT_SEED,
            "groups_eV": None, "inputs": INPUTS, "targets": metrics, "rel_mae_by_family_pct": groups,
-           "k_inf_test": kres, "label_noise": noise, "selection_and_fit_wall_s_4jobs": wall}
+           "k_inf_test": kres, "selection_and_fit_wall_s_4jobs": wall}
     from run_sfr_mg_sweep import GROUP_EDGES_EV
     out["groups_eV"] = GROUP_EDGES_EV
     joblib.dump({"models": models, "inputs": INPUTS, "targets": targets, "all_targets": target_names(),
                  "test_index": te.tolist(), "data_tag": a.data_tag, "family": a.family}, MODEL_DIR / f"{a.out}.joblib")
     out["data_tag"], out["family"] = a.data_tag, a.family
+    add_label_noise(out)
     (MODEL_DIR / f"{a.out}.json").write_text(json.dumps(out, indent=1))
     print(json.dumps({"rel_mae_by_family_pct": groups, "k_inf_test": kres}, indent=1))
     worst = sorted(metrics.items(), key=lambda kv: -kv[1]["rel_mae_pct"])[:6]

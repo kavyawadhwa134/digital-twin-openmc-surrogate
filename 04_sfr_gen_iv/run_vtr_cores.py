@@ -45,12 +45,11 @@ import time
 from pathlib import Path
 
 import numpy as np
-import openmc
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401
 from project_config import RUNS_DIR, ensure_project_dirs
-import openmc.mgxs as mgxs
+from openmc_api import mgxs, openmc  # noqa: E402
 
 from run_sfr_mg_sweep import G, GROUP_EDGES_EV, MG_TYPES, _set_xs, mg_constants, mg_library
 from run_vtr_assembly_sweep import (ASSEMBLY_PITCH, NOMINAL, OUT_DIR, RANGES, SQ3, assembly_universe,
