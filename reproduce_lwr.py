@@ -9,7 +9,7 @@ trained model, so nothing in this repository is overwritten. No OpenMC and no nu
 because they need transport runs: pipeline_timing.json and gc_consistency_check.json; the VERA summary
 (02_assembly/benchmark_vera_pincell.py summary) needs both nuclear-data libraries. See REPRODUCE.md.
 
-Comparison: a number in pcm passes if it agrees within --tol-pcm (a tenth of that for the mesh check, whose results are
+Comparison: a number in pcm or a k value passes if it agrees within --tol-pcm (a tenth of that for the mesh check, whose results are
 small); a percentage change between two fits (gp_variants) within 0.001 percentage points, because it can be close to zero;
 the cross-validation score of the gradient-boosting candidate (hgb, never selected) within 2 %, because it is not bit-reproducible
 between processor types; any other number within --tol-rel (relative) or 1e-9 absolute. Every expected result file must exist on both sides.
@@ -75,6 +75,7 @@ import matplotlib.font_manager
 SKIP_KEY = re.compile(r"(elapsed|seconds|_s$|latency_ms$|^timing|speedup|latency|^t_|_sha256$|^note$|^protocol$|openmc_s_per)", re.I)
 NO_UNIT = re.compile(r"(ratio|share|frac|coverage|corr|pct|_p_|_p$|scale|^n$|^n_|^r$)", re.I)      # not in pcm, whatever the parent key says
 CHANGE = re.compile(r"/gp_variants/.*_pct$")      # (a/b - 1) in percent: absolute limit, 0.001 points = 1e-5 of the ratio
+K_VALUE = re.compile(r"/(k_(mc|ref|ml|mesh|mfsc)(_xn)?|k_eff|kinf_mc_hs|k_extrapolated_h2|k_inf_check/\w+/(ML_pred|openmc))$")   # compared in pcm
 HGB = re.compile(r"/cv_scores/hgb$")            # differs by up to 0.7 % between Apple Silicon and x86-64
 # every result file the steps must produce; a missing one is a failure
 EXPECTED = {
@@ -163,6 +164,8 @@ def compare(ref, new, path, tol, out):
             return
         d = abs(ref - new)
         rel, pcm = d / max(abs(ref), abs(new), 1e-300), in_pcm(path)
+        if K_VALUE.search(path):
+            d, pcm = d * 1e5, True
         out["n"] += 1
         if pcm:
             out["max_pcm"] = max(out["max_pcm"], d)

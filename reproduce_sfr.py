@@ -81,11 +81,20 @@ SMALL = ["set1_S2", "set1_S3", "set2_S2", "set2_S3"]
 STEPS["figures"] = (F + "make_sfr_paper_figures.py", SMALL + ["types2_S2", "types2_S3", "cvplus_S2", "cvplus_S3"], "sfr_paper_numbers")
 STEPS["figure_full"] = (F + "make_sfr_fullcore_figure.py", ["mox_full", "vtr_cores"], None)
 STEPS["statistics"] = (F + "sfr_paper_statistics.py", SMALL + ["train_S1", "mox_full", "vtr_cores", "groups"], "sfr_paper_statistics")
+if (ROOT / "data" / "processed" / "sfr_replication" / "cores").exists():          # repetition of the Monte Carlo runs with new seeds
+    STEPS["train_S3b"] = (F + "train_sfr_mg_surrogate.py --jobs {j} --data-tag _r3 --out sfr_mg_surrogate_r3 --ties-from stored/sfr_mg_surrogate_r3.json", [], "sfr_mg_surrogate_r3")
+    STEPS["train_S2b"] = (F + "train_sfr_mg_surrogate.py --jobs {j} --data-tag _r2 --out sfr_mg_surrogate_r2 --ties-from stored/sfr_mg_surrogate_r2.json", [], "sfr_mg_surrogate_r2")
+    STEPS["replication"] = (F + "analyze_sfr_replication.py --jobs {j}", ["train_S2", "train_S3", "train_S2b", "train_S3b"], "sfr_replication")
+    if (ROOT / "data" / "processed" / "sfr_replication" / "core_repeats").exists():
+        STEPS["core_k"] = (F + "check_core_k_uncertainty.py summary", [], "sfr_core_k_uncertainty")
 FIGURES = ["removal", "layouts", "decomposition", "ml_added", "types", "cvplus", "fullcores"]
 # selected_models only counts the choices that are compared one by one in the surrogate files
 SKIP = re.compile(r"(seconds|_wall_s|^wall_s|^notes?$|^cores_dir$|^refs_dir$|^selected_models$|^tie_with$)")
 K_VALUE = re.compile(r"/(k_(mc|mesh|ref|ml|transport|diffusion|inf_mc)|(mesh_convergence_k|lattice_k_inf)/\d+|k_inf_range/\d)$")   # compared in pcm
 LIMITS = [  # (path, limit in pcm or None, relative limit, absolute limit)
+    # repetition with new seeds: only what depends on the retrained S2b and S3b (or on S2, S3 against the precise references); met or missed must agree
+    (re.compile(r"^/repeat_model/(k_inf_test|rel_mae_by_family_pct)/|^/repeat/(surrogates|common_part|limits/G[5-8])"), 2.0, 3e-2, 5e-2),
+    (re.compile(r"^/repeat_model/targets/\w+/(mae|rel_mae_pct)$"), None, 3e-2, 0.0),
     (re.compile(r"/cv_scores/"), None, 0.1, 0.0),
     (re.compile(r"/targets/\w+/(mae|rel_mae_pct)$"), None, 5e-3, 0.0),
     (re.compile(r"cvplus.*coverage"), None, 0.0, 0.02),
@@ -94,6 +103,7 @@ LIMITS = [  # (path, limit in pcm or None, relative limit, absolute limit)
     (re.compile(r"_(le0|lt1)_frac$"), None, 0.0, 5e-4),
     (re.compile(r"/full_cores/\w+/ratio$"), None, 0.0, 1e-2),
 ]
+PREFIX = {"sfr_replication": "/repeat", "sfr_mg_surrogate_r2": "/repeat_model", "sfr_mg_surrogate_r3": "/repeat_model"}
 
 
 def compare(ref, new, path, tol, out, scores=None):
@@ -140,7 +150,7 @@ def compare_all(ref_dir: Path, new_dir: Path, tol) -> dict:
         f, g = ref_dir / f"{name}.json", new_dir / f"{name}.json"
         out = res[name] = {"n": 0, "max_pcm": 0.0, "max_rel": 0.0, "max_score_rel": 0.0, "bad": [], "note": []}
         if f.exists() and g.exists():
-            compare(json.loads(f.read_text()), json.loads(g.read_text()), "/cvplus" if name.endswith("cvplus") else "", tol, out)
+            compare(json.loads(f.read_text()), json.loads(g.read_text()), "/cvplus" if name.endswith("cvplus") else PREFIX.get(name, ""), tol, out)
             if not out["n"]:
                 out["bad"].append((name, "nothing compared"))
         else:
@@ -158,11 +168,11 @@ def make_root(dst: Path) -> None:
     dst.mkdir(parents=True)
     for d in CODE:
         shutil.copytree(ROOT / d, dst / d, ignore=shutil.ignore_patterns("__pycache__", "mc1", "._*"))
-    for d in ("sfr_mg", "vtr"):
+    for d in ("sfr_mg", "vtr", *(["sfr_replication"] if "replication" in STEPS else [])):
         shutil.copytree(ROOT / "data" / "processed" / d, dst / "data" / "processed" / d, ignore=shutil.ignore_patterns("._*", "runs"))
     (dst / "models").mkdir()
     (dst / "stored").mkdir()                        # only read to settle ties between candidate models
-    for n in ("sfr_mg_surrogate_v1_paperpool", "sfr_mg_surrogate", "sfr_mg_surrogate_v3", "vtr_mg_surrogate"):
+    for n in [r for k, (_, _, r) in STEPS.items() if k.startswith("train")]:
         shutil.copy(ROOT / "models" / f"{n}.json", dst / "stored")
 
 

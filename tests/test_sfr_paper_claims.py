@@ -13,9 +13,20 @@ from conftest import need_data
 ROOT = Path(__file__).resolve().parents[1]
 N, ST, LN, RM = "sfr_paper_numbers", "sfr_paper_statistics", "sfr_label_noise", "sfr_mg_removal_forms"
 S1, S2, S3, SV = "sfr_mg_surrogate_v1_paperpool", "sfr_mg_surrogate", "sfr_mg_surrogate_v3", "vtr_mg_surrogate"
+RP, KU = "sfr_replication", "sfr_core_k_uncertainty"
 T2, T3, FC, TR = "sfr_mg_core_campaign2_types_v2", "sfr_mg_core_campaign2_types_v3", "sfr_fullcore_cvplus", "sfr_spatial_term_transport"
 
 CLAIMS = [
+    # repetition with new seeds
+    (RP, "surrogates/S3/rms_pcm", 7.2, 0.05), (RP, "surrogates/S3/max_abs_pcm", 15, 0.5), (RP, "surrogates/S3/mean_pcm", 4.6, 0.05),
+    (RP, "surrogates/S3/own_term/own_pcm", 4.6, 0.05), (RP, "surrogates/S3/own_term/upper95_normal_theory_pcm", 8, 0.5), (RP, "surrogates/S3/own_term/variance_le0_frac", 0.09, 0.005),
+    (RP, "surrogates/S3b/rms_pcm", 7.0, 0.05), (RP, "surrogates/S3b/own_term/own_pcm", 4.4, 0.05), (RP, "surrogates/S3b/own_term/upper95_normal_theory_pcm", 8, 0.5),
+    (RP, "surrogates/S2/rms_pcm", 37.7, 0.05), (RP, "surrogates/S2b/rms_pcm", 37.6, 0.05), (RP, "surrogates/S3/own_term/rms_noise_pcm", 5.5, 0.05),
+    (RP, "surrogates/S3/type_k_inf_slope_pcm_per_pu_point", -2.3, 0.05), (RP, "surrogates/S3b/type_k_inf_slope_pcm_per_pu_point", -2.5, 0.05),
+    (RP, "surrogates/S2/type_k_inf_slope_pcm_per_pu_point", -16, 0.5), (RP, "surrogates/S2b/type_k_inf_slope_pcm_per_pu_point", -22, 0.5),
+    (RP, "reference/rms_pcm", 19.3, 0.05), (RP, "reference/expected_rms_pcm/log_cubic", 18.3, 0.05), (RP, "cores/terms/classical_total_pcm/difference", -6, 0.5),
+    (RP, "cores/k_mc_spread_over_reported/ratio", 0.67, 0.005), (RP, "cores/k_mc_spread_over_reported/ci95/0", 0.51, 0.005), (RP, "cores/k_mc_spread_over_reported/ci95/1", 0.96, 0.005),
+    (KU, "extra_runs/ratio", 0.98, 0.005), (KU, "extra_runs/ci95/0", 0.81, 0.005), (KU, "extra_runs/ci95/1", 1.26, 0.005),
     # surrogate-induced error of the two core sets
     (N, "set1_v2/rms_ml", 40.4, 0.05), (N, "set1_v2/rms_ml_ci95/0", 23.3, 0.05), (N, "set1_v2/rms_ml_ci95/1", 56.1, 0.05),
     (N, "set1_v2/mean_ml", -15.9, 0.05), (N, "set1_v2/max_abs_ml", 113, 0.5), (N, "set1_v2/rms_noise", 17.8, 0.05),
@@ -148,3 +159,12 @@ def test_noise_surfaces_agree():
 
 def test_intervals_contain_the_reference_in_every_full_size_core():
     assert [c["ref_in_90"] for c in _load(FC)["cores"]] == [True] * 5
+
+
+@pytest.mark.parametrize("term,printed", [("spatial_pcm", 43), ("environment_pcm", 45)])
+def test_change_of_single_core_terms_between_the_two_runs(term, printed):
+    f = ROOT / "models" / f"{RP}.json"
+    if not f.exists():
+        need_data(f"models/{RP}.json")
+    t = json.loads(f.read_text())["cores"]["terms"][term]
+    assert np.sqrt(np.mean((np.array(t["second"]) - np.array(t["first"])) ** 2)) == pytest.approx(printed, abs=0.5)

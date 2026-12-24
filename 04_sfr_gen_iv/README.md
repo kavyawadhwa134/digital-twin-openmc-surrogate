@@ -26,6 +26,9 @@ Two-group diffusion is wrong for a fast core, so the core study uses six groups.
 The conventional error of the reflected cores is the remainder of two large opposite terms, so its size is not a measure of accuracy. The error
 of S3 cannot be told apart from the noise. All cores are two-dimensional with fresh fuel.
 
+**Repeated with new seeds.** Against references with ten times the histories, the error of S3 is 7.2 pcm rms, its own part at most 8 pcm, and a second S3 trained on 640 new lattices gives
+7.0 pcm rms. S2 has 38 pcm, and so does a second S2. 13 of 14 limits fixed beforehand are met; the miss and its follow-up are in [REPRODUCE_SFR.md](../REPRODUCE_SFR.md).
+
 Removal must be built from Σa + event-count out-scatter − in-group (n,xn) excess, from an **uncorrected** scatter matrix; OpenMC's default
 P0-corrected matrix biases k∞ badly.
 
@@ -46,4 +49,6 @@ logarithms of the inputs. A cubic in the plain inputs does not fit the fission c
 | `diagnose_sfr_mg_campaign_types.py` | Error per fuel type. |
 | `sfr_mg_cvplus.py`, `fullcore_cvplus.py` | CV+ intervals of constants, k and powers. |
 | `check_sfr_removal_forms.py`, `check_spatial_term_transport.py`, `check_group_number.py` | Removal definition, transport split, 24 groups. |
+| `run_sfr_replication.py`, `analyze_sfr_replication.py` | Main runs repeated with new seeds and new training sets, scored against limits fixed before the runs. |
+| `check_core_k_uncertainty.py` | Follow-up of the one missed limit: is the reported uncertainty of the core k right? |
 | `make_sfr_paper_figures.py`, `make_sfr_fullcore_figure.py`, `sfr_paper_statistics.py` | Figures and quoted numbers. |
