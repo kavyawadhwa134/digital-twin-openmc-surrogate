@@ -146,7 +146,7 @@ def run_case(state, batches, inactive, particles, seed, run_subdir, case_id):
     cs = os.environ.get("OPENMC_CROSS_SECTIONS")
     if not cs or not Path(cs).exists():
         os.environ["OPENMC_CROSS_SECTIONS"] = str(DEFAULT_CROSS_SECTIONS)
-    openmc.config["cross_sections"] = str(DEFAULT_CROSS_SECTIONS)
+    openmc.config["cross_sections"] = os.environ["OPENMC_CROSS_SECTIONS"]
     run_dir = RUNS_DIR / run_subdir / case_id
     run_dir.mkdir(parents=True, exist_ok=True)
     model, lib, root_univ = build_sfr_pin_model(state, batches, inactive, particles, seed)

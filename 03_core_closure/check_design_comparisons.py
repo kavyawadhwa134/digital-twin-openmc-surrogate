@@ -10,10 +10,12 @@
    +-STEP (types that would leave the training box: the core is skipped and counted). It converts pcm to wt%.
 
 LWR: 35 reflective colorsets, high-statistics references. SFR: core set 2, surrogates v2 (paper: S2) and v3 (S3).
-Output: models/design_comparisons.json
+Output: models/design_comparisons.json. --lwr-only skips the SFR part (its inputs belong to the SFR paper); an SFR
+section already in the output file is kept.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from itertools import combinations
@@ -29,10 +31,6 @@ import diffusion_mg as dmg
 from project_config import MODEL_DIR, PROCESSED_DATA_DIR
 from surrogate_uq import AssemblyUQ, load_split
 from analyze_core_campaign import CELLS, LATTICE_N, load_results, type_state, with_xn, xn_excess_from_training
-from analyze_sfr_mg_cores import N_CELL, pipeline_nodes, type_inputs
-from run_sfr_mg_cores import GLOBAL
-from run_sfr_mg_sweep import RANGES, node_from_row, target_names
-from train_sfr_mg_surrogate import predict_rows
 
 STEP_LWR = 0.05       # wt% 235U
 STEP_SFR = 0.002      # Pu fraction (0.2 wt%)
@@ -96,6 +94,10 @@ def lwr():
 
 
 def sfr():
+    from analyze_sfr_mg_cores import N_CELL, pipeline_nodes, type_inputs
+    from run_sfr_mg_cores import GLOBAL
+    from run_sfr_mg_sweep import RANGES, node_from_row, target_names
+    from train_sfr_mg_surrogate import predict_rows
     out = {}
     for tag in ("v2", "v3"):
         c = json.loads((MODEL_DIR / f"sfr_mg_core_campaign2_{tag}.json").read_text())["configs"]
@@ -130,6 +132,14 @@ def sfr():
 
 
 if __name__ == "__main__":
-    out = {"note": __doc__, "lwr": lwr(), "sfr": sfr()}
-    (MODEL_DIR / "design_comparisons.json").write_text(json.dumps(out, indent=1))
-    print(json.dumps({k: out[k] for k in ("lwr", "sfr")}, indent=1))
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap.add_argument("--lwr-only", action="store_true")
+    args = ap.parse_args()
+    f = MODEL_DIR / "design_comparisons.json"
+    out = {"note": __doc__, "lwr": lwr()}
+    if not args.lwr_only:
+        out["sfr"] = sfr()
+    elif f.exists() and "sfr" in json.loads(f.read_text()):
+        out["sfr"] = json.loads(f.read_text())["sfr"]
+    f.write_text(json.dumps(out, indent=1))
+    print(json.dumps({k: out[k] for k in ("lwr", "sfr") if k in out}, indent=1))

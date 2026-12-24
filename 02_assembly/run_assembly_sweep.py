@@ -26,13 +26,12 @@ import time
 from pathlib import Path
 
 import numpy as np
-import openmc
-import openmc.mgxs as mgxs
 import pandas as pd
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401  (puts every component folder on sys.path)
+from openmc_api import mgxs, openmc  # noqa: E402
 from project_config import DEFAULT_CROSS_SECTIONS, PROCESSED_DATA_DIR, RUNS_DIR, ensure_project_dirs
 
 THERMAL_CUTOFF_EV = 0.625

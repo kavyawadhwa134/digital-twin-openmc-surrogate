@@ -1,0 +1,17 @@
+# Monte Carlo runs with the OpenMC 0.15.3 release (linux-64; conda-forge has no 0.15.x build for Apple Silicon).
+# Same analysis versions as environment-analysis.yml.  conda env create -f environment-openmc.yml
+# The nuclear-data libraries are downloaded separately from https://openmc.org (see REPRODUCE.md).
+name: lwr-openmc
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.13
+  - openmc=0.15.3=nodagmc_nompi_*
+  - numpy=2.2.0
+  - scipy=1.14.1
+  - pandas=2.2.3
+  - scikit-learn=1.7.1
+  - matplotlib-base=3.9.3
+  - joblib=1.5.2
+  - pytest=8.3.4

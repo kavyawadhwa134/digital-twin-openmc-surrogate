@@ -123,9 +123,10 @@ def build_colorset_model(batches, inactive, particles, seed):
 
 def main():
     ensure_project_dirs()
-    if not os.environ.get("OPENMC_CROSS_SECTIONS"):
+    cs = os.environ.get("OPENMC_CROSS_SECTIONS")
+    if not cs or not Path(cs).exists():
         os.environ["OPENMC_CROSS_SECTIONS"] = str(DEFAULT_CROSS_SECTIONS)
-    openmc.config["cross_sections"] = str(DEFAULT_CROSS_SECTIONS)
+    openmc.config["cross_sections"] = os.environ["OPENMC_CROSS_SECTIONS"]
 
     out = {"state_common": STATE_COMMON, "enrich_A": ENRICH_A, "enrich_B": ENRICH_B,
            "lattice_n": LATTICE_N, "core_n": CORE_N,

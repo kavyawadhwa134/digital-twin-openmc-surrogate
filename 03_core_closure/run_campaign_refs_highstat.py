@@ -1,7 +1,7 @@
 """High-statistics reruns of the reference lattice calculations of the core campaign.
 
 The ML-added term of the core campaign (k_ML - k_ref) is measured against reference constants
-that are themselves single Monte Carlo lattice runs; their noise (29 pcm r.m.s. in k_eff) is as
+that are themselves single Monte Carlo lattice runs; their noise (26 pcm r.m.s. in k_eff) is nearly as
 large as the ML-added term (30 pcm r.m.s.), so the surrogate's own contribution is unresolved.
 This script reruns every reference lattice of the 35 campaign configurations (93 lattices) with
 10x the active histories and an independent seed, so the comparison can be repeated against

@@ -36,13 +36,12 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401  (puts every component folder on sys.path)
 import diffusion2g as d2
+from label_noise import TRAIN_ACTIVE, covariance, propagate
 from project_config import FIGURE_DIR, MODEL_DIR, PROCESSED_DATA_DIR, ensure_project_dirs
 from surrogate_uq import AssemblyUQ, load_split
 
 CAMPAIGN_DIR = PROCESSED_DATA_DIR / "core_campaign"
-TRAIN_ACTIVE = 16000 * 30          # active histories of one label-noise / training lattice run
 REF_ACTIVE = 50000 * 45            # active histories of one campaign reference lattice run
-N_NOISE_DRAWS = 100
 CELLS = 10
 N_DRAWS = 200
 LATTICE_N = 7
@@ -86,42 +85,28 @@ def with_xn(gc_arr, x):
     return out
 
 
-def noise_bank():
-    """Joint relative MC-noise vectors of all diffusion constants, from the repeat-seed study
-    (run_validation_sets.py noise), rescaled from training to REFERENCE statistics. Deviations from each
-    state's sample mean are inflated by sqrt(m/(m-1)). Returns (n, len(KEYS)) array or None."""
-    f = PROCESSED_DATA_DIR / "assembly_label_noise.csv"
-    if not f.exists():
-        return None
-    d = pd.read_csv(f)
-    rows = []
-    for _, g in d.groupby("state_tag"):
-        m = len(g)
-        if m < 3:
-            continue
-        v = g[d2.KEYS].values.astype(float)
-        rows.append((v / v.mean(axis=0) - 1.0) * np.sqrt(m / (m - 1)))
-    if not rows:
-        return None
-    return np.vstack(rows) * np.sqrt(TRAIN_ACTIVE / REF_ACTIVE)
+def reference_noise(active_histories):
+    """Relative covariance of the diffusion constants of one lattice calculation: the scatter of the training lattices
+    (label_noise.py) scaled by the ratio of active histories."""
+    return covariance(d2.KEYS) * TRAIN_ACTIVE / active_histories
 
 
-def ref_noise_sigma(gc_ref, layout, pitch, bank, rng):
-    """Std of k_ref and of assembly power caused by MC noise of the reference lattice constants
-    (independent noise per assembly type, correlated across constants within a type)."""
-    K = len(gc_ref)
-    ks, Ps = [], []
-    for _ in range(N_NOISE_DRAWS):
-        gc = {}
-        for t in range(K):
-            e = bank[rng.integers(len(bank))]
-            gc[t] = {k: gc_ref[t][k] * (1.0 + e[j]) for j, k in enumerate(d2.KEYS)}
-        k, P, _ = d2.solve(d2.gc_from_types(layout, gc), CELLS, pitch)
-        ks.append(k); Ps.append(P)
-    return float(np.std(ks, ddof=1) * 1e5), float(np.max(np.std(Ps, axis=0, ddof=1) / np.mean(Ps, axis=0)) * 100)
+def ref_noise_sigma(gc_ref, layout, pitch, cov):
+    """Standard deviation of k_ref (pcm) and the largest relative one of the assembly powers (%) caused by Monte Carlo noise of
+    the reference constants. First-order propagation; independent noise per assembly type, correlated constants within a type."""
+    solve = lambda gc: d2.solve(d2.gc_from_types(layout, gc), CELLS, pitch)[:2]  # noqa: E731
+    s = propagate(solve, gc_ref, d2.KEYS, cov)
+    return float(s[0] * 1e5), float(np.max(s[1:] / np.ravel(solve(gc_ref)[1])) * 100)
 
 
-def analyze_one(r, uq, rng, bank=None, xn=0.0):
+def skip_former_noise_draws(rng, n_types):
+    """The interval draws share this random stream with the sampled noise estimate used before label_noise.py. Skipping its draws
+    keeps the published 90 % intervals unchanged."""
+    for _ in range(100 * n_types):
+        rng.integers(30)
+
+
+def analyze_one(r, uq, rng, cov, xn=0.0):
     cfg = r["cfg"]
     n, K = cfg["core_n"], cfg["n_types"]
     layout = np.array(cfg["layout"])
@@ -159,7 +144,8 @@ def analyze_one(r, uq, rng, bank=None, xn=0.0):
     k_lo, k_hi = np.quantile(ks, [0.05, 0.95])
     P_lo, P_hi = np.quantile(Ps, [0.05, 0.95], axis=0)
 
-    sig_ref_k, sig_ref_P = ref_noise_sigma(gc_ref, layout, pitch, bank, rng) if bank is not None else (np.nan, np.nan)
+    skip_former_noise_draws(rng, K)
+    sig_ref_k, sig_ref_P = ref_noise_sigma(gc_ref, layout, pitch, cov)
 
     dP = lambda P: (P - P_mc) / P_mc * 100.0
     ml_vs_ref_P = (P_ml - P_ref) / P_ref * 100.0
@@ -315,12 +301,10 @@ def main():
         return
     uq = AssemblyUQ()
     rng = np.random.default_rng(12345)
-    bank = noise_bank()
-    print("reference-constant noise bank:", "none (needs >= 3 repeat runs per state)" if bank is None
-          else f"{len(bank)} joint vectors, rescaled to reference statistics")
+    cov = reference_noise(REF_ACTIVE)
     xn, xn_se = xn_excess_from_training()
     print(f"in-group (n,xn) excess from the training pool: {xn:.3e} +- {xn_se:.1e} 1/cm")
-    rows = [analyze_one(r, uq, rng, bank, xn) for r in res]
+    rows = [analyze_one(r, uq, rng, cov, xn) for r in res]
     df = pd.DataFrame(rows)
     keep = [c for c in df.columns if not c.startswith("P_") and c not in ("t_lattice_runs_s",
             "k_ref_type_noise_pcm", "enrichments")]

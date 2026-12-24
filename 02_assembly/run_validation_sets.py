@@ -3,8 +3,8 @@
 All sets use the same assembly model and group-constant extraction as the training sweep
 (run_assembly_sweep.run_case), so they are directly comparable with data/processed/assembly_groupconst_500.csv.
 
-    noise      Repeat-seed runs at three fixed states: measures the Monte Carlo label noise of EVERY
-               group constant (not just k_inf), so reported errors can be compared with a real floor.
+    noise      30 repeat-seed runs at three fixed states: a check of the Monte Carlo label noise of every
+               group constant, which label_noise.py takes from the scatter of the training lattices.
     highstat   40 fresh 8-parameter LHS cases at ~8x the training statistics: a low-noise test set
                on which the surrogate error is resolved instead of being hidden by label noise.
     ood        Out-of-distribution cases: extrapolation in single parameters (hot fuel, high boron,
@@ -29,11 +29,11 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-import openmc
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401  (puts every component folder on sys.path)
+from openmc_api import openmc  # noqa: E402
 from project_config import DEFAULT_CROSS_SECTIONS, PROCESSED_DATA_DIR, ensure_project_dirs
 from run_assembly_sweep import latin_hypercube, run_case
 

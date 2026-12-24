@@ -45,6 +45,13 @@ def predict_all(models, uq, xbar, d):
     return {k: (np.asarray(v) - d["k_inf"].values) * 1e5 for k, v in out.items()}
 
 
+def five_family_mean(fam):
+    """Mean MAE of every route over the five families outside the training box (the 9x9 design is not one of them)."""
+    f5 = [f for f in fam if f != "design_9x9"]
+    assert len(f5) == 5
+    return {k: float(np.mean([fam[f][k]["mae_pcm"] for f in f5])) for k in [*DIRECT, "composite"]}
+
+
 def main():
     tr, _ = load_split()
     hs = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(str(PROCESSED_DATA_DIR / "assembly_highstat_test*.csv")))],
@@ -79,6 +86,7 @@ def main():
         fam[f]["n"] = int(len(g))
         fam[f]["label_noise_rms_pcm"] = float(np.sqrt(np.mean(g["k_inf_std"].values ** 2)) * 1e5)
     out["ood"] = fam
+    out["ood_five_family_mean_mae_pcm"] = five_family_mean(fam)
     (MODEL_DIR / "kinf_routes_paired.json").write_text(json.dumps(out, indent=2))
     print(json.dumps({k: out[k] for k in ("highstat_mae_pcm", "highstat_paired_direct_minus_composite")}, indent=1))
     for f, r in fam.items():

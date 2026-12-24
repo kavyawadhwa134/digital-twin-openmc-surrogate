@@ -1,6 +1,6 @@
 """Analyse the extra validation sets produced by run_validation_sets.py.
 
-  1. label noise        (assembly_label_noise*.csv)    -> printed/stored by report_assembly_surrogate.py
+  1. label noise        (assembly_label_noise*.csv)    -> label_noise.py
   2. high-statistics    (assembly_highstat_test*.csv)  -> report_assembly_surrogate.py
   3. out-of-distribution (assembly_ood*.csv)           -> per-family error, CV+ coverage, distance outside box
   4. branch-table baseline (assembly_branch_table*.csv) -> 3-level 4-parameter table (81 nodes) versus the

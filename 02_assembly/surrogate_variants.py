@@ -12,7 +12,7 @@ B. Does knowing the label noise help?  Variants fitted on the 375 training cases
      gp_white  full GP, ARD Matern-5/2 + learned homoscedastic WhiteKernel
      gp_het    full GP, ARD Matern-5/2, per-case noise variance FIXED to the Monte Carlo variance
                (stochastic kriging: k_inf uses each case's k_inf_std; constants use the relative
-               run-to-run noise measured by run_validation_sets.py noise, if available)
+               noise of one run from label_noise.py)
      quad_gp   quadratic ridge trend + GP on its residuals with the same fixed noise
      quad_w    (k_inf only) quadratic ridge weighted by 1/sigma_i^2
    Ranking uses 5-fold CV on the training pool ONLY; the high-statistics set is then evaluated once
@@ -44,7 +44,7 @@ from project_config import MODEL_DIR, PROCESSED_DATA_DIR, ensure_project_dirs
 from surrogate_uq import INPUTS, UQ_TARGETS, AssemblyUQ, load_split
 from train_assembly_surrogate import build_models
 from analyze_core_campaign import xn_excess_from_training
-from report_assembly_surrogate import label_noise_rel
+from label_noise import relative_sd
 
 SEED = 0
 
@@ -152,7 +152,7 @@ def main():
     out["kinf_routes_pcm"] = routes
 
     # ---------------- B. noise-aware variants
-    noise = label_noise_rel()
+    noise = relative_sd(UQ_TARGETS)
     X, Xh = tr[INPUTS].values.astype(float), hs[INPUTS].values.astype(float)
     per = {}
     for t in UQ_TARGETS:
@@ -160,16 +160,13 @@ def main():
         if t == "k_inf":
             nv = tr["k_inf_std"].values ** 2
             variants = ["quad", "quad_w", "gp_white", "gp_het", "quad_gp"]
-        elif noise and noise.get(t):
+        else:
             nv = (noise[t] * y) ** 2
             variants = ["quad", "gp_white", "gp_het", "quad_gp"]
-        else:
-            nv = None
-            variants = ["quad", "gp_white"]
-        r = {"noise_source": "per-case k_inf_std" if t == "k_inf" else ("repeat-seed relative" if nv is not None else "none")}
+        r = {"noise_source": "per-case k_inf_std" if t == "k_inf" else "relative, label_noise.py"}
         for v in variants:
-            cv = cv_mae(v, X, y, nv if nv is not None else np.ones_like(y))
-            m = fit_variant(v, X, y, nv if nv is not None else np.ones_like(y))
+            cv = cv_mae(v, X, y, nv)
+            m = fit_variant(v, X, y, nv)
             ph = m.predict(Xh)
             sc = float(np.mean(np.abs(yh)))
             r[v] = {"cv_rel_mae_pct": cv / float(np.mean(np.abs(y))) * 100,
@@ -183,7 +180,7 @@ def main():
               + f"   -> CV picks {r['cv_selected']}", flush=True)
     out["variants"] = per
     out["note"] = ("Variant ranking by 5-fold CV on the training pool only; HS columns are a post-hoc comparison. "
-                   "Constants' fixed noise needs assembly_label_noise.csv (>=3 runs per state).")
+                   "Fixed noise of the constants: label_noise.py.")
     out["elapsed_s"] = time.time() - t0
     (MODEL_DIR / "assembly_surrogate_variants.json").write_text(json.dumps(out, indent=2))
     print(json.dumps(out["kinf_routes_pcm"], indent=1))

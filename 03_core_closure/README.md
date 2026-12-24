@@ -14,16 +14,17 @@ error can be split exactly into what the method already gets wrong and what the 
 | Error term (k_diffusion − k_MC) | mean-abs |
 |---|---|
 | Neutron-balance convention (in-group (n,xn) dropped from nu-scatter) | 192 pcm |
-| Spatial diffusion approximation | 40 pcm |
+| Spatial diffusion approximation (the MC uncertainty of core k alone gives 39 pcm) | 40 pcm |
 | Lattice environment (constants from infinite lattice, used in a core) | 33 pcm |
 | **Added by the ML surrogate** | **23 pcm** (max 78, mean −2) |
 | Monte Carlo 1σ on core k | 49 pcm |
 
-The ML-added rms (30 pcm) equals the propagated noise of these reference constants (29 pcm), so this
+The ML-added rms (30 pcm) is hardly larger than the propagated noise of these reference constants (26 pcm), so this
 comparison cannot resolve the surrogate's own contribution. Rerunning all 93 reference lattices at ten
 times the histories does: against them the ML-added term is 17.5 pcm mean-abs (rms 20.4, max 42), the
-environment term 22 pcm, and the surrogate's own contribution about 18 pcm rms (95 % CI 13–22) after
-the remaining reference noise is removed. Max assembly power error is 1.27 %
+environment term 22 pcm, and the surrogate's own contribution about 19 pcm rms (95 % CI 14–23) after
+the remaining reference noise is removed. A second surrogate (375 of 500 new lattices)
+gives 20.3 pcm rms observed, and random training sets of 375 give 24 pcm on average (95 % of them 18–30). Max assembly power error is 1.27 %
 mean (worst 3.7 %), of which the surrogate's share is ≤ 0.12 %. The propagated 90 % k interval
 (half-width 103 pcm) covers 35/35 cores (conservative; empirical, not a conformal guarantee).
 
@@ -60,15 +61,17 @@ evaluations. The poster's earlier 7,760× (27 ms) used the older, non-vectorised
 | `run_core_campaign.py` | 35-configuration campaign: core MC, reference lattice constants, in-core mesh constants (`--shard i/N`, resumable). |
 | `analyze_core_campaign.py` | Exact split of k_ML − k_MC, both balance conventions, UQ propagation. |
 | `run_campaign_refs_highstat.py`, `analyze_campaign_highstat.py` | Reference lattices rerun at 10× the histories, and the decomposition against them. |
-| `noise_model_sensitivity.py` | How far the ~18 pcm surrogate term depends on the noise model. |
+| `noise_model_sensitivity.py` | How far the ~19 pcm surrogate term depends on the noise model. |
+| `run_replication.py`, `analyze_replication.py` | Repetition with new seeds: 12 colorsets, a second 500-lattice training set, 60 repeat-seed lattices; spread of the ML-added term over training sets. |
 | `run_reflected_cores.py`, `analyze_reflected_cores.py` | Reflected-core stress test and its decomposition. |
 | `benchmark_iaea2d.py` | IAEA 2-D PWR benchmark (ANL-7416 Suppl. 2, 11-A2) of the diffusion solver. |
 | `check_campaign_mesh.py` | Mesh refinement (2 to 40 cells per assembly) of every term over the 35 cores. |
 | `check_reflected_terms.py` | Reflected cores: mesh refinement, and the fast-D multiplier that removes the spatial term. |
 | `check_design_comparisons.py` | Errors of k differences between pairs of cores and the fuel worth in pcm per wt%, LWR and SFR (Practical use sections). |
+| `paper_statistics.py` | Intervals of the campaign means, values by core size, OpenMC version offset, library shifts and correlations. |
 | `make_viii1_figure.py` | ENDF/B-VIII.1 against VIII.0, core by core (Appendix C figure). |
 | `benchmark_pipeline_timing.py` | Idle-machine timings and break-even accounting. **Run only on an idle machine.** |
-| `make_paper_figures.py` | Publication figures from stored JSON results only. |
+| `make_paper_figures.py` | Publication figures from stored JSON results (the geometry figure also needs OpenMC and the library; `--no-geometry` skips it). |
 
 The diffusion solvers live in `common/diffusion2g.py` (verified against the original solver to
 3e-9 pcm) and `common/diffusion_mg.py`.

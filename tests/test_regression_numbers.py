@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import pytest
+from conftest import need_data
 
 MODELS = Path(__file__).resolve().parents[1] / "models"
 
@@ -10,11 +11,13 @@ MODELS = Path(__file__).resolve().parents[1] / "models"
 def _load(name):
     p = MODELS / name
     if not p.exists():
-        pytest.skip(f"{name} not generated")
+        need_data(f"models/{name}")
     return json.loads(p.read_text())
 
 
 def test_pincell_keff():
+    if not (MODELS / "pincell_lhs700_rigorous_evaluation.json").exists():
+        pytest.skip("water pin-cell study: not part of the LWR paper or its data archive")
     a = _load("pincell_lhs700_rigorous_evaluation.json")["aggregate"]["keff"]
     assert abs(a["mae_pcm_mean"] - 235.55) < 0.5
 

@@ -85,6 +85,9 @@ class SubsampledGPR(BaseEstimator, RegressorMixin):
         self._gpr.fit(X[idx], y[idx])
         return self
 
+    def __sklearn_is_fitted__(self):          # scikit-learn >= 1.8 refuses to predict without this
+        return hasattr(self, "_gpr")
+
     def predict(self, X):
         return self._gpr.predict(X)
 
@@ -144,7 +147,7 @@ def evaluate_target(X_train, y_train, X_test, y_test, n_folds=3, n_repeats=3):
         for name, pipe in models.items():
             kf = KFold(n_splits=n_folds, shuffle=True, random_state=rep * 100)
             neg_mae = cross_val_score(pipe, X_train, y_train, cv=kf,
-                                      scoring="neg_mean_absolute_error", n_jobs=1)
+                                      scoring="neg_mean_absolute_error", n_jobs=1, error_score="raise")
             score = float(-neg_mae.mean())
             model_scores[name] = model_scores.get(name, []) + [score]
 

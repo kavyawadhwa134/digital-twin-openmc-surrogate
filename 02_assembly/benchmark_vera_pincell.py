@@ -42,8 +42,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401
 import h5py  # noqa: E402
-import openmc  # noqa: E402
-import openmc.data  # noqa: E402
+from openmc_api import openmc  # noqa: E402
 from project_config import MODEL_DIR, PROCESSED_DATA_DIR, RUNS_DIR  # noqa: E402
 from run_assembly_sweep import build_pin_universe  # noqa: E402
 

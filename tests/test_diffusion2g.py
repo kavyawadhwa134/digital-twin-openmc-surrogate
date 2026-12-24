@@ -63,18 +63,16 @@ def test_ref_noise_sigma_zero_and_positive():
     gc.update(D1=1.4, D2=0.4, Sa1=0.009, Sa2=0.08, nuSf1=0.006, nuSf2=0.11, Sf1=0.0024, Sf2=0.045,
               Ss1to2=0.017, Ss2to1=0.001)
     layout = np.array([[0, 1], [1, 0]])
+    n = len(d2.KEYS)
+    sk, sp = acc.ref_noise_sigma({0: gc, 1: gc}, layout, 8.9, np.zeros((n, n)))
+    assert sk < 1e-6 and sp < 1e-9
+    sk, sp = acc.ref_noise_sigma({0: gc, 1: gc}, layout, 8.9, np.eye(n) * 1e-6)
+    assert 1 < sk < 500 and sp > 0
+    # the first-order result must agree with random perturbed solves
     rng = np.random.default_rng(0)
-    old = acc.N_NOISE_DRAWS
-    acc.N_NOISE_DRAWS = 20
-    try:
-        z = np.zeros((5, len(d2.KEYS)))
-        sk, sp = acc.ref_noise_sigma({0: gc, 1: gc}, layout, 8.9, z, rng)
-        assert sk < 1e-6 and sp < 1e-9
-        b = rng.normal(0, 1e-3, (50, len(d2.KEYS)))
-        sk, sp = acc.ref_noise_sigma({0: gc, 1: gc}, layout, 8.9, b, rng)
-        assert 1 < sk < 500 and sp > 0
-    finally:
-        acc.N_NOISE_DRAWS = old
+    ks = [d2.solve(d2.gc_from_types(layout, {t: {k: v * (1 + rng.normal(0, 1e-3)) for k, v in gc.items()} for t in (0, 1)}),
+                   acc.CELLS, 8.9)[0] for _ in range(400)]
+    assert abs(np.std(ks, ddof=1) * 1e5 / sk - 1) < 0.12
 
 
 def _bare(nA, D=1.0):

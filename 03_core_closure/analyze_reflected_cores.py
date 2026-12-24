@@ -28,8 +28,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401  (puts every component folder on sys.path)
 import diffusion2g as d2
-from analyze_core_campaign import CELLS, LATTICE_N, N_DRAWS, N_NOISE_DRAWS, noise_bank, pcm, type_state, \
-    xn_excess_from_training
+from analyze_core_campaign import CELLS, LATTICE_N, N_DRAWS, REF_ACTIVE, pcm, reference_noise, skip_former_noise_draws, \
+    type_state, xn_excess_from_training
+from label_noise import propagate
 from project_config import FIGURE_DIR, MODEL_DIR, PROCESSED_DATA_DIR, ensure_project_dirs
 from surrogate_uq import AssemblyUQ
 
@@ -85,7 +86,7 @@ def solve(gc, pitch):
     return d2.solve(gc, CELLS, pitch, bc="vacuum")
 
 
-def analyze_one(r, uq, rng, bank, xn):
+def analyze_one(r, uq, rng, cov, xn):
     cfg = r["cfg"]
     n, K, R = cfg["core_n"], cfg["n_types"], cfg["reflector_nodes"]
     pitch = LATTICE_N * cfg["global"]["pin_pitch_cm"]
@@ -115,14 +116,8 @@ def analyze_one(r, uq, rng, bank, xn):
         ks[d], Ps[d], _ = solve(xn_fuel(g, xn, fm), pitch)
     k_lo, k_hi = np.quantile(ks, [0.05, 0.95])
     P_lo, P_hi = np.quantile(Ps, [0.05, 0.95], axis=0)
-    sig_k = np.nan
-    if bank is not None:
-        kk = []
-        for _ in range(N_NOISE_DRAWS):
-            gt = {t: {key: gc_ref_t[t][key] * (1.0 + e) for key, e in zip(d2.KEYS, bank[rng.integers(len(bank))])}
-                  for t in range(K)}
-            kk.append(solve(xn_fuel(assemble(cfg, gt, rings), xn, fm), pitch)[0])
-        sig_k = float(np.std(kk, ddof=1) * 1e5)
+    skip_former_noise_draws(rng, K)
+    sig_k = float(propagate(lambda gt: float(solve(xn_fuel(assemble(cfg, gt, rings), xn, fm), pitch)[0]), gc_ref_t, d2.KEYS, cov)[0] * 1e5)
 
     def perr(Pm):
         return (Pm[fm] - P_mc[fm]) / P_mc[fm] * 100.0
@@ -206,9 +201,9 @@ def main():
         return
     uq = AssemblyUQ()
     rng = np.random.default_rng(777)
-    bank = noise_bank()
+    cov = reference_noise(REF_ACTIVE)
     xn, xn_se = xn_excess_from_training()
-    rows = [analyze_one(r, uq, rng, bank, xn) for r in res]
+    rows = [analyze_one(r, uq, rng, cov, xn) for r in res]
     df = pd.DataFrame(rows)
     cols = ["dk_ref_vs_mc_pcm", "dk_ml_vs_mc_pcm", "dk_ref_xn_vs_mc_pcm", "dk_ml_xn_vs_mc_pcm",
             "err_xn_balance_pcm", "err_spatial_diffusion_pcm", "err_reflector_model_pcm", "err_fuel_environment_pcm",

@@ -29,7 +29,7 @@ alt="Surrogate pipeline and leakage-free evaluation protocol"></p>
 |---|---|---|
 | [1. LWR pin cell](01_lwr_pincell/) | 700 OpenMC cases | k-eff MAE 236 ± 3 pcm, at the Monte Carlo label-noise floor |
 | [2. Assembly group constants](02_assembly/) | 500 7×7 lattices | 11 constants at 0.04–0.12 % relMAE; k∞ from predicted constants reproduces k∞ from MC constants to ~31 pcm |
-| [3. Core closure vs Monte Carlo](03_core_closure/) | 35 reflective colorsets (3×3 / 4×4 / 5×5) | ML-added k error 23 pcm mean-abs (rms 30 ≈ reference-constant noise 29); max power error 1.27 % mean, surrogate share ≤ 0.12 % |
+| [3. Core closure vs Monte Carlo](03_core_closure/) | 35 reflective colorsets (3×3 / 4×4 / 5×5) | ML-added k error 17.5 pcm mean-abs (rms 20.4) against references at 10× the histories; 23 pcm (rms 30, reference noise 26) against single-run references; max power error 1.27 % mean, surrogate share ≤ 0.12 % |
 | [4. SFR (Gen IV)](04_sfr_gen_iv/) | 150 MOX pin cells + 6-group pilot on 4 cores | k∞ MAE 211 pcm vs 203 pcm label σ, 4.3× better than linear; 6-group core pilot ML-added ≤ 40 pcm |
 | [5. HUX XS lookup](05_hux_xs_lookup/) | ENDF/B-VIII.0 grids, 6–30 nuclides | bit-exact (max rel. error 0); 3.5–5.0× vs per-nuclide binary search on CPU |
 | [6. Digital twin](06_digital_twin/) | simulated transients | LSTM + MC-dropout, recalibrated coverage 77 % (1σ) / 94 % (2σ) |
@@ -44,8 +44,8 @@ alt="Core campaign: diffusion vs Monte Carlo for 35 configurations, and the erro
 
 *35-core campaign. (a) Diffusion k minus Monte Carlo k with lattice and ML constants, as stored
 and with the (n,xn)-consistent removal. (b) Mean absolute size of each error term: the neutron
-balance convention dominates; the ML-added term is the smallest and sits at the reference-noise
-level. (c) Propagated 90 % interval covers ML-vs-reference differences in 35/35 cores.*
+balance convention dominates; the ML-added term is close to the noise of the reference constants
+(23 against 21 pcm), and the spatial term to that of the core Monte Carlo (40 against 39 pcm). (c) Propagated 90 % interval covers ML-vs-reference differences in 35/35 cores.*
 
 ---
 
@@ -62,8 +62,7 @@ These caveats are part of the result, not footnotes.
   consistent removal the classical error is +3 pcm mean / 46 pcm mean-abs (MC 1σ = 49 pcm).
 - **Accuracies sit at the label-noise floor.** The models may be better; the training data
   cannot show it. Against references at ten times the histories, the surrogate's own k
-  contribution is about 18 pcm r.m.s. OpenMC's
-  reported σ is optimistic by ~1.28× (repeat-seed study), and both figures are reported.
+  contribution is about 19 pcm r.m.s.; 95 % of random training sets of the same size give 18–30 pcm observed.
 - **A 4-D branch table is as accurate as the surrogate.** The surrogate's case is
   dimensionality (8 inputs from 375 runs vs 3⁸ = 6,561 table nodes), not accuracy.
 - **Reflected cores are a stress test the classical method fails** (+5,650 to +9,520 pcm). They
@@ -96,26 +95,31 @@ These caveats are part of the result, not footnotes.
 ├── 06_digital_twin/         reactor dynamics simulator + LSTM state estimator with calibrated UQ
 ├── tests/                   pytest: solver limits, CV+ coverage, protocol rules, regression pins
 ├── docs/img/                figures used in the READMEs
-├── environment.yml
+├── REPRODUCE.md, reproduce_lwr.py   how to repeat the LWR paper, and the one-command check
+├── environment-analysis.yml, environment-openmc.yml, environment.yml
 └── LICENSE                  MIT
 ```
 
 Each component folder has its own README with the scripts in run order and their outputs.
 Generated directories (`data/`, `models/`, `figures/`, `runs/`, `nuclear_data/`) are not tracked;
-the scripts regenerate them.
+the scripts regenerate all of them except `nuclear_data/`, which is downloaded from https://openmc.org.
+**To reproduce the LWR paper, see [REPRODUCE.md](REPRODUCE.md).**
 
 ---
 
 ## Getting started
 
 ```bash
-conda env create -f environment.yml
-conda activate digital-twin-openmc-gpu
-export OPENMC_CROSS_SECTIONS=/path/to/endfb-viii.0-hdf5/cross_sections.xml   # ENDF/B-VIII.0
-python -m pytest tests                                                      # ~3 s, no OpenMC runs
+conda env create -f environment-analysis.yml    # analysis of the stored results, pinned versions, no OpenMC
+conda activate lwr-analysis
+python -m pytest tests                          # under a minute; tests that need the data archive skip without it
 ```
 
-Requires OpenMC (0.15.1 and 0.15.3 were used, see Methods) with the ENDF/B-VIII.0 HDF5 library, plus NumPy, SciPy, scikit-learn,
+Monte Carlo runs use `environment-openmc.yml` (OpenMC 0.15.3, linux-64) or an own OpenMC build, and need
+`OPENMC_CROSS_SECTIONS` set to the library. `environment.yml` is the older, unpinned environment for the CUDA (HUX) and PyTorch
+(digital twin) parts; it does not install on Apple Silicon.
+
+The full study requires OpenMC (0.15.1 and 0.15.3 were used, see Methods) with the ENDF/B-VIII.0 HDF5 library, plus NumPy, SciPy, scikit-learn,
 PyTorch and matplotlib. CuPy is optional (GPU HUX only). Run every script from the repository
 root; each one adds `common/` to the path and imports `repo_paths`, which makes all component
 folders importable.

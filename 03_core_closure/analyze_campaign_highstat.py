@@ -1,16 +1,16 @@
 """Core campaign re-measured against high-statistics reference constants.
 
 In the original campaign the ML-added term (k_ML - k_ref, (n,xn)-consistent removal) had 30 pcm r.m.s.
-against 29 pcm r.m.s. of propagated reference-constant noise, so the surrogate's own contribution was not
+against 26 pcm r.m.s. of propagated reference-constant noise, so the surrogate's own contribution was not
 resolved. run_campaign_refs_highstat.py reran all 93 reference lattices with 10x the active histories and
 independent seeds. This script repeats the comparison against those references. Nothing in the surrogate,
 the configurations, the solver or the (n,xn) correction changes; only the reference constants do.
 
 Outputs models/core_campaign_highstat.json with, per configuration and summarised:
-  * ML-added term against the HS references, and the HS reference-noise effect (noise bank rescaled to HS
+  * ML-added term against the HS references, and the HS reference-noise effect (label_noise.py, scaled to HS
     statistics) -> intrinsic surrogate term by quadrature, with a bootstrap over configurations;
   * lattice-environment term with HS references (spatial and balance terms do not use reference lattices);
-  * original-minus-HS reference k (a check of the reference-noise model: expected r.m.s. ~ sqrt(29^2 + 9^2));
+  * original-minus-HS reference k (a check of the reference-noise model: expected r.m.s. ~ sqrt(26^2 + 8^2));
   * per assembly type: k_inf of ML vs HS constants (composite formula, (n,xn)-consistent) and relative
     constant errors, with correlations against enrichment and fuel temperature.
 
@@ -30,8 +30,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import repo_paths  # noqa: E402,F401
 import diffusion2g as d2  # noqa: E402
-from analyze_core_campaign import (CELLS, LATTICE_N, REF_ACTIVE, load_results, noise_bank, pcm,  # noqa: E402
-                                   ref_noise_sigma, type_state, with_xn, xn_excess_from_training)
+from analyze_core_campaign import (CELLS, LATTICE_N, REF_ACTIVE, load_results, pcm, ref_noise_sigma,  # noqa: E402
+                                   reference_noise, type_state, with_xn, xn_excess_from_training)
 from project_config import MODEL_DIR, PROCESSED_DATA_DIR, ensure_project_dirs  # noqa: E402
 from surrogate_uq import AssemblyUQ  # noqa: E402
 from surrogate_variants import kinf_formula  # noqa: E402
@@ -73,8 +73,7 @@ def main() -> None:
     recs = load_results()
     uq = AssemblyUQ()
     xn, _ = xn_excess_from_training()
-    bank_ref = noise_bank()
-    bank_hs = bank_ref * np.sqrt(REF_ACTIVE / HS_ACTIVE)
+    cov_ref, cov_hs = reference_noise(REF_ACTIVE), reference_noise(HS_ACTIVE)
     rng = np.random.default_rng(20261222)
 
     rows, types = [], []
@@ -95,8 +94,8 @@ def main() -> None:
         k_hs, P_hs, _ = solve(gc_hs)
         k_ml, P_ml, _ = solve(gc_ml)
         k_mesh, _, _ = d2.solve(with_xn(mesh, xn), CELLS, pitch)
-        sig_hs, _ = ref_noise_sigma(gc_hs, layout, pitch, bank_hs, rng)
-        sig_orig, _ = ref_noise_sigma(gc_orig, layout, pitch, bank_ref, rng)
+        sig_hs, _ = ref_noise_sigma(gc_hs, layout, pitch, cov_hs)
+        sig_orig, _ = ref_noise_sigma(gc_orig, layout, pitch, cov_ref)
         rows.append({
             "id": cfg["id"], "core_n": cfg["core_n"], "k_mc": rec["core"]["k_eff"],
             "ml_added_hs_pcm": pcm(k_ml, k_hs), "ml_added_orig_pcm": pcm(k_ml, k_orig),
@@ -163,8 +162,8 @@ def main() -> None:
     out = {"summary": S, "per_config": rows, "per_type": types,
            "protocol": "same surrogate, configurations, solver and (n,xn) correction as core_campaign_validation.json; "
                        "only the reference lattice constants are replaced by 10x-statistics reruns (OpenMC 0.15.3, "
-                       "independent seeds). Reference noise: repeat-seed bank rescaled by sqrt(active histories). "
-                       "Bootstrap over configurations only (noise-bank sampling error not included)."}
+                       "independent seeds). Reference noise: scatter of the training lattices (label_noise.py) scaled by "
+                       "the active histories. Bootstrap over configurations only."}
     (MODEL_DIR / "core_campaign_highstat.json").write_text(json.dumps(out, indent=1))
     s = S
     print(f"{n} configurations, {len(types)} assembly types")

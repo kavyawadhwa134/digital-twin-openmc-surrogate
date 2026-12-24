@@ -1,0 +1,16 @@
+# Analysis of the LWR paper from the stored Monte Carlo results: no OpenMC, no nuclear data, no GPU.
+# Versions are those that produced the published numbers.  conda env create -f environment-analysis.yml
+name: lwr-analysis
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.13.1
+  - numpy=2.2.0
+  - scipy=1.14.1
+  - pandas=2.2.3
+  - scikit-learn=1.7.1
+  - matplotlib-base=3.9.3
+  - joblib=1.5.2
+  - h5py
+  - pytest=8.3.4

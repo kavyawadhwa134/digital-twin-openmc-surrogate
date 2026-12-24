@@ -1,7 +1,7 @@
 """Publication figures for the LWR paper, drawn from the stored result files only (no recomputation).
 
-Reads models/assembly_learning_curves.json, models/core_campaign_validation.json,
-models/reflected_cores_validation.json and models/assembly_report.json, and writes
+Reads models/assembly_learning_curves.json, models/core_campaign_validation.json and
+models/reflected_cores_validation.json, and writes
 figures/paper_fig_*.png sized for a 7-inch text width (fonts 8-9 pt at print size).
 The assembly cross section is drawn with OpenMC's plotter from the same model builder as the sweep.
 
@@ -128,7 +128,6 @@ def fig_geometry():
 
 def fig_learning():
     L = load("assembly_learning_curves.json")
-    rep = load("assembly_report.json")["k_inf_pcm"]
     fig, ax = plt.subplots(1, 2, figsize=(W, 2.8))
     colors = {"linear": GREY, "quad_ridge": BLUE, "gpr_matern": RED}
     names = {"linear": "linear ridge", "quad_ridge": "quadratic ridge", "gpr_matern": "GP (Mat\\'ern)"}
@@ -136,10 +135,7 @@ def fig_learning():
     for name, c in L["k_inf_mae_pcm"].items():
         ax[0].errorbar([p["n"] for p in c], [p["mae_pcm_mean"] for p in c], yerr=[p["mae_pcm_std"] for p in c],
                        marker="o", ms=3.5, lw=1, capsize=2, color=colors[name], label=names[name])
-    ax[0].axhline(L["k_inf_label_noise_expected_mae_pcm"], color="k", ls="--", lw=0.9,
-                  label="perfect model, reported $\\sigma$")
-    ax[0].axhline(rep["perfect_model_expected_mae_pcm_repeat_sigma"], color="k", ls=":", lw=0.9,
-                  label="perfect model, repeat-seed $\\sigma$")
+    ax[0].axhline(L["k_inf_label_noise_expected_mae_pcm"], color="k", ls="--", lw=0.9, label="perfect model")
     ax[0].set_xscale("log"); ax[0].set_yscale("log"); ax[0].set_xticks(L["sizes"], [str(v) for v in L["sizes"]]); ax[0].minorticks_off()
     ax[0].set_xlabel("training lattice calculations"); ax[0].set_ylabel("$k_\\infty$ test MAE (pcm)")
     ax[0].legend(frameon=False, fontsize=7); tag(ax[0], "(a)")
@@ -151,7 +147,7 @@ def fig_learning():
     ax[1].set_xscale("log"); ax[1].set_yscale("log"); ax[1].set_xticks(L["sizes"], [str(v) for v in L["sizes"]])
     ax[1].set_xlabel("training lattice calculations")
     ax[1].set_ylabel("mean relative MAE, 11 constants (%)")
-    ax[1].legend(frameon=False); tag(ax[1], "(b)")
+    ax[1].legend(frameon=False, fontsize=7); tag(ax[1], "(b)")
     fig.tight_layout()
     fig.savefig(FIGURE_DIR / "paper_fig_learning_curves.png", bbox_inches="tight")
     plt.close(fig)
