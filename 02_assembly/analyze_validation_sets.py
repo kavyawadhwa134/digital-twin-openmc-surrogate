@@ -61,7 +61,8 @@ def metrics(pred, df):
                                        np.mean(np.abs(df["Ss2to1"].values)) * 100)}
     if XN is not None and all(t in pred for t in ("Sa1", "Sa2", "Ss1to2", "Ss2to1", "nuSf1", "nuSf2")):
         # composite route: k_inf from the predicted constants with the (n,xn)-consistent removal
-        kc = kinf_formula({t: np.asarray(pred[t]) for t in ("Sa1", "Sa2", "Ss1to2", "Ss2to1", "nuSf1", "nuSf2")}, XN)
+        kc = kinf_formula({t: np.asarray(pred[t]) for t in ("Sa1", "Sa2", "Ss1to2", "Ss2to1", "nuSf1", "nuSf2")},
+                          pred.get("x1", XN))                       # a gain per state (tallied_gain_results.py) or the constant
         dc = (kc - df["k_inf"].values) * 1e5
         out["k_inf_composite_xn_mae_pcm"] = float(np.mean(np.abs(dc)))
         out["k_inf_composite_xn_bias_pcm"] = float(np.mean(dc))

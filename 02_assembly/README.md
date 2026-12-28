@@ -38,6 +38,7 @@ inputs → 14 two-group constants + k∞ for a heterogeneous 7×7 UO₂ lattice 
 | `rerun_assembly_states.py` | Reruns the stored 500 states with another library or OpenMC version (ENDF/B-VIII.1 replication). |
 | `benchmark_vera_pincell.py` | CASL VERA Problem 1 pin cell with this project's OpenMC set-up. |
 | `diagnose_gc_consistency.py` | Neutron-balance check that exposed the in-group (n,xn) term (~−190 pcm). |
+| `tally_xn_gain.py` | Fast-group (n,xn) gain read from the saved tallies (no use of k∞), its dependence on the inputs and the k∞ balance with it. |
 | `diagnose_assembly_overfit.py` | Train/test gap and noise-floor diagnostic. |
 | `plot_assembly_geometry.py` | Geometry figure. |
 
