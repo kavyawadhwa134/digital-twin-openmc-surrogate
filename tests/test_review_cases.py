@@ -156,6 +156,8 @@ def write_statepoint(path, model, s, k=1.2):
                        ("k_combined", np.array([k, 1e-4])), ("k_generation", np.full(N, k)), ("entropy", np.linspace(5, 6, N)), ("run_mode", np.bytes_("eigenvalue")), ("energy_mode", np.bytes_("continuous-energy")),
                        ("global_tallies", np.zeros((4, 3))), ("k_col_abs", 0.0), ("k_col_tra", 0.0), ("k_abs_tra", 0.0)):
             h[key] = v
+        for key in ("reading cross sections", "simulation", "total"):                  # OpenMC 0.15.3 opens this group when it looks up a tally
+            h[f"runtime/{key}"] = 1.0
         T, filters, meshes = h.create_group("tallies"), {}, {}
         for t in model.tallies:
             for f in t.filters:
