@@ -65,6 +65,7 @@ evaluations. The poster's earlier 7,760× (27 ms) used the older, non-vectorised
 | `run_replication.py`, `analyze_replication.py` | Repetition with new seeds: 12 colorsets, a second 500-lattice training set, 60 repeat-seed lattices; spread of the ML-added term over training sets. |
 | `review_reanalysis.py PART [--tallied]` | Reanalysis of stored data for the review comments of 27 Dec 2026 (`training`, `xn`, `kinf`, `breakeven`, `intervals`, `routes`); run `02_assembly/tally_xn_gain.py` before `xn` and `training` before `breakeven`. |
 | `tallied_gain_results.py PART` | The other results that contain the (n,xn) gain, with the tallied values (`validation`, `reflected`, `pairs`, `own`, `viii1`, `replication`, and `secondary` after these); each part first reproduces the published numbers with the constant. |
+| `run_review_cases.py`, `analyze_review_cases.py PART` | New runs for the review comments (longer colorsets, 172-group tallies of the reflected cores, reduced absorption) and their analysis. `items`, `plan` and `check` run nothing; `smoke` and `run` start OpenMC. **Not run yet.** The three definitions of the diffusion coefficient are in `common/diffusion_coefficients.py`. |
 | `run_reflected_cores.py`, `analyze_reflected_cores.py` | Reflected-core stress test and its decomposition. |
 | `benchmark_iaea2d.py` | IAEA 2-D PWR benchmark (ANL-7416 Suppl. 2, 11-A2) of the diffusion solver. |
 | `check_campaign_mesh.py` | Mesh refinement (2 to 40 cells per assembly) of every term over the 35 cores. |

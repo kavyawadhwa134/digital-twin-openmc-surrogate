@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -69,11 +70,14 @@ def reference_gain(section, name, K):
 
 def gain_noise(active):
     """Relative counting noise of a tallied gain at the given active histories (0 for the constant, which is common to all cores)."""
-    if not TALLIED:
-        return 0.0
+    return _fit_scatter() * np.sqrt(TRAIN_ACTIVE / active) if TALLIED else 0.0
+
+
+@lru_cache(maxsize=None)
+def _fit_scatter():
     from tally_xn_gain import GainFit
     f = GainFit()
-    return f.resid_sd / f.mean * np.sqrt(TRAIN_ACTIVE / active)
+    return f.resid_sd / f.mean
 
 
 def gain_noise_k(c, gc):

@@ -46,6 +46,8 @@ def gain(path: Path) -> list:
         for name, t in h["tallies"].items():
             if not name.startswith("tally "):
                 continue
+            if "name" in t and t["name"][()].decode().startswith("fine_"):       # fine-group tallies of run_review_cases.py
+                continue
             scores = [s.decode() for s in t["score_bins"][()]]
             f = [flt[int(i)] for i in t["filters"][()]]
             kind, bins = [x["type"][()].decode() for x in f], [int(x["n_bins"][()]) for x in f]
