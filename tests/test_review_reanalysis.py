@@ -12,7 +12,7 @@ MODELS = Path(__file__).resolve().parents[1] / "models"
 def load(name):
     p = MODELS / name
     if not p.exists():
-        pytest.skip(f"models/{name}: not part of the published data archive; made by the scripts named above")   # also with REPRO_STRICT=1
+        pytest.skip(f"models/{name}: in data archive v1.1.0 or made by the scripts named above")   # also with REPRO_STRICT=1
     return json.loads(p.read_text())
 
 

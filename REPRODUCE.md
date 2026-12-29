@@ -28,7 +28,7 @@ left out, and a missing result counts as a failure. The script ends with PASSED 
 Figures show the same data, but their pixels can shift slightly with another matplotlib build.
 
 The script also repeats the reanalysis made for the review of December 2026 (19 result files, see below). That part needs
-files that are **not in data archive v1.0.0**: it works only with an archive that contains them.
+files that data archive v1.1.0 added: it does not run with v1.0.0.
 
 If conda asks you to accept the terms of the Anaconda channels, which are not used here, install the same pinned packages with
 `conda create -n lwr-analysis --override-channels -c conda-forge` followed by the package list of the `.yml` file.
@@ -67,7 +67,7 @@ Not covered by level 1, because they need transport runs or nuclear data: `pipel
 
 ### Files the reanalysis needs in the data archive
 
-Beyond v1.0.0:
+Added in v1.1.0:
 
 - `data/processed/xn_gain_tallied.json`: the gain read from the saved statepoints, which are not in the archive. This is the
   one new input; without it the reanalysis cannot be repeated.
@@ -75,7 +75,7 @@ Beyond v1.0.0:
   `review_{training,kinf,breakeven,intervals,routes}.json` and each also as `_tallied.json`;
   `tallied_{validation,reflected,pairs,own,replication,viii1,secondary}.json`.
 
-`models/pipeline_timing.json`, already in v1.0.0, is an input of the break-even numbers and is copied to the work folder.
+`models/pipeline_timing.json`, also in v1.0.0, is an input of the break-even numbers and is copied to the work folder.
 
 `label_noise.py` measures the noise from every `assembly_groupconst_500*.csv` in `data/processed/`. The campaign, reflected-core and
 sensitivity scripts use the same function, so removing or adding a data set changes their noise terms.
