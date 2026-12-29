@@ -32,7 +32,7 @@ import repo_paths  # noqa: E402,F401
 import project_config  # noqa: E402
 
 ROOT_MODELS, ROOT_DATA = project_config.MODEL_DIR, project_config.PROCESSED_DATA_DIR
-VIII1 = Path(__file__).resolve().parents[1] / "output" / "viii1"
+VIII1 = Path(os.environ.get("REVIEW_VIII1_ROOT") or Path(__file__).resolve().parents[1] / "output" / "viii1")   # reproduce_lwr.py sets it
 if __name__ == "__main__" and sys.argv[1:] == ["viii1"]:                          # before the analysis modules read the folders
     project_config.MODEL_DIR, project_config.PROCESSED_DATA_DIR = VIII1 / "models", VIII1 / "data" / "processed"
 
@@ -45,7 +45,7 @@ from surrogate_uq import INPUTS, AssemblyUQ, load_split  # noqa: E402
 from surrogate_variants import kinf_formula  # noqa: E402
 from tally_xn_gain import table  # noqa: E402
 
-N_BOOT, SEED, JOBS = 4000, 20261229, 4
+N_BOOT, SEED, JOBS = 4000, 20261229, int(os.environ.get("REVIEW_JOBS", 4))
 TERMS = ("balance", "spatial", "environment", "environment_hs", "ml_added", "ml_added_hs", "classical", "classical_hs", "ml_pipeline")
 
 

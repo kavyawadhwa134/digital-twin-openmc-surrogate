@@ -14,7 +14,8 @@ Unpack it into the root of this repository, so that `data/`, `models/` and `outp
 conda env create -f environment-analysis.yml
 conda activate lwr-analysis
 shasum -a 256 -c MANIFEST.sha256          # files of the data archive
-REPRO_STRICT=1 python -m pytest tests     # solver tests, and the numbers printed in the paper
+REPRO_STRICT=1 python -m pytest tests --ignore-glob='*test_sfr_*'   # solver tests, and the numbers printed in the paper
+                                          # (the SFR tests need the SFR archive: REPRODUCE_SFR.md)
 python reproduce_lwr.py                   # retrain and rerun every analysis, then compare
 ```
 
@@ -25,6 +26,9 @@ limits are 0.1 pcm, 0.1 % for quantities not in pcm, 0.001 points for percentage
 cross-validation score of one candidate model (gradient boosting) that is never selected and differs between processor types. Wall times are
 left out, and a missing result counts as a failure. The script ends with PASSED or NOT PASSED and writes `report.json`.
 Figures show the same data, but their pixels can shift slightly with another matplotlib build.
+
+The script also repeats the reanalysis made for the review of December 2026 (19 result files, see below). That part needs
+files that are **not in data archive v1.0.0**: it works only with an archive that contains them.
 
 If conda asks you to accept the terms of the Anaconda channels, which are not used here, install the same pinned packages with
 `conda create -n lwr-analysis --override-channels -c conda-forge` followed by the package list of the `.yml` file.
@@ -57,6 +61,21 @@ Not covered by level 1, because they need transport runs or nuclear data: `pipel
 | Fast-reactor pin cell (appendix) | `04_sfr_gen_iv/train_sfr_pincell_surrogate.py`, `sfr_surrogate_uq.py` | `sfr_pincell_evaluation.json`, `sfr_pincell_uq_evaluation.json` |
 | Solver and OpenMC benchmarks | `03_core_closure/benchmark_iaea2d.py`, `02_assembly/benchmark_vera_pincell.py` | `benchmark_iaea2d.json`, `benchmark_vera_pincell.json` |
 | Figures | `03_core_closure/make_paper_figures.py`, `make_viii1_figure.py` | `figures/paper_fig_*.png` |
+| Review: tallied (n,xn) gain | `02_assembly/tally_xn_gain.py --from-table` | `xn_gain_tallied.json` |
+| Review: reanalysis, with the constant and with the tallied gain | `03_core_closure/review_reanalysis.py PART [--tallied]` | `review_*.json` |
+| Review: other results with the tallied gain | `03_core_closure/tallied_gain_results.py PART` | `tallied_*.json` |
+
+### Files the reanalysis needs in the data archive
+
+Beyond v1.0.0:
+
+- `data/processed/xn_gain_tallied.json`: the gain read from the saved statepoints, which are not in the archive. This is the
+  one new input; without it the reanalysis cannot be repeated.
+- the stored results it is compared with, in `models/`: `xn_gain_tallied.json`; `review_xn.json`;
+  `review_{training,kinf,breakeven,intervals,routes}.json` and each also as `_tallied.json`;
+  `tallied_{validation,reflected,pairs,own,replication,viii1,secondary}.json`.
+
+`models/pipeline_timing.json`, already in v1.0.0, is an input of the break-even numbers and is copied to the work folder.
 
 `label_noise.py` measures the noise from every `assembly_groupconst_500*.csv` in `data/processed/`. The campaign, reflected-core and
 sensitivity scripts use the same function, so removing or adding a data set changes their noise terms.
