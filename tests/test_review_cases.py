@@ -213,6 +213,7 @@ def test_extraction_from_a_synthetic_statepoint(tmp_path, monkeypatch, openmc_da
     import run_review_cases as rc
     kind, *a = item
     model, ctx = rc.build(kind, a)
+    assert model.settings.output == {"tallies": False} and model.settings.sourcepoint == {"write": False}
     s = synthetic(ctx["regions"], rc.fine_edges())
     import openmc
     monkeypatch.setattr(openmc.StatePoint, "summary", property(lambda self: SimpleNamespace(geometry=model.geometry, nuclides={}, _fast_universes=model.geometry.get_all_universes())))   # a real run writes summary.h5

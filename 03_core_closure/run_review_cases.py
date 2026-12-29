@@ -116,6 +116,7 @@ def build(kind, a):
     """(model, context) of one item. context: what extract() needs."""
     model, ctx = _build(kind, a)
     model.settings.sourcepoint = {"write": False}                                     # keep the statepoint small: tallies, k and entropy only
+    model.settings.output = {"tallies": False}                                        # no tallies.out: a text copy of the statepoint, 0.4 GB for one 3x3 reflected core
     return model, ctx
 
 
